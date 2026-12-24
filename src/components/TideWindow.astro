@@ -1,0 +1,289 @@
+---
+// Drawn from custom properties, like the berth planner: minutes across, metres up from the seabed.
+import {
+	CEILING,
+	currentAt,
+	DAYS,
+	describeCurrent,
+	describeEntry,
+	describeGap,
+	describeSlots,
+	describeTime,
+	describeWater,
+	describeWind,
+	DRAFT,
+	END,
+	ENTRY,
+	findSlots,
+	isSafe,
+	MAX_CURRENT,
+	MAX_WIND,
+	SPARE,
+	STEP,
+	TRIP,
+	waterAt,
+	windAt,
+} from "../data/tide";
+
+/** A line across two days, with the top of the chart at `top`. */
+const trace = (top: number, valueAt: (minute: number) => number) =>
+	Array.from({ length: END / 15 + 1 }, (_, index) => index * 15)
+		.map((minute) => `${minute} ${(top - valueAt(minute)).toFixed(2)}`)
+		.join("L");
+const surface = trace(CEILING, waterAt);
+const current = trace(MAX_CURRENT, currentAt);
+const wind = trace(MAX_WIND, windAt);
+const hours = Array.from({ length: DAYS.length * 4 }, (_, index) => index * 6);
+const { start: draft } = DRAFT;
+const { start: entry } = ENTRY;
+const safe = isSafe(draft, entry);
+const slots = findSlots(draft);
+---
+
+<div
+	class:list={["tide", { "is-problem": !safe }]}
+	id="tide-window"
+	style={`--end: ${END}; --ceiling: ${CEILING}; --trip: ${TRIP}; --spare: ${SPARE}; --draft: ${draft}; --entry: ${entry}; --at: ${entry}; --water: ${waterAt(entry).toFixed(2)}`}
+>
+	<div class="tide__bar">
+		<p class="tide__status">{describeEntry(draft, entry)}</p>
+		<button class="button" type="button" data-next>Next safe time</button>
+		<button class="button button--quiet" type="button" data-reset>Reset</button>
+	</div>
+
+	<div class="tide__charts" aria-hidden="true">
+		<p class="tide__name">Tide</p>
+		<div class="tide__chart tide__scene">
+			<div class="tide__slots" data-slots>
+				{slots.map(({ from, to }) => <span style={`--from: ${from}; --to: ${to}`} />)}
+			</div>
+			<div class="tide__ship"><span class="tide__under" data-under>{describeGap(draft, entry)}</span></div>
+			<svg class="tide__water" viewBox={`0 0 ${END} ${CEILING}`} preserveAspectRatio="none">
+				<path class="tide__area" d={`M${surface}V${CEILING}H0Z`}></path>
+				<path class="tide__trace" d={`M${surface}`}></path>
+			</svg>
+			<div class="tide__need"><span data-need>Needs {(draft + SPARE).toFixed(1)} m</span></div>
+			<div class="tide__trip"></div>
+			<div class="tide__line"><span data-water>{describeTime(entry)}, {describeWater(entry)}</span></div>
+		</div>
+
+		<p class="tide__name">Current</p>
+		<div class="tide__chart">
+			<div class="tide__slots" data-slots>
+				{slots.map(({ from, to }) => <span style={`--from: ${from}; --to: ${to}`} />)}
+			</div>
+			<svg class="tide__water" viewBox={`0 0 ${END} ${MAX_CURRENT * 2}`} preserveAspectRatio="none">
+				<path class="tide__zero" d={`M0 ${MAX_CURRENT}H${END}`}></path>
+				<path class="tide__trace" d={`M${current}`}></path>
+			</svg>
+			<div class="tide__line"><span data-current>{describeCurrent(entry)}</span></div>
+		</div>
+
+		<p class="tide__name">Wind</p>
+		<div class="tide__chart">
+			<div class="tide__slots" data-slots>
+				{slots.map(({ from, to }) => <span style={`--from: ${from}; --to: ${to}`} />)}
+			</div>
+			<svg class="tide__water" viewBox={`0 0 ${END} ${MAX_WIND}`} preserveAspectRatio="none">
+				<path class="tide__area" d={`M${wind}V${MAX_WIND}H0Z`}></path>
+				<path class="tide__trace" d={`M${wind}`}></path>
+			</svg>
+			<div class="tide__line"><span data-wind>{describeWind(entry)}</span></div>
+		</div>
+	</div>
+	<div class="tide__times" aria-hidden="true">
+		{hours.map((hour) => (
+			<span style={`--from: ${hour * 60}`}>
+				{hour % 24 === 0 ? <strong>{DAYS[hour / 24]}</strong> : String(hour % 24).padStart(2, "0")}
+			</span>
+		))}
+	</div>
+
+	<p class="tide__help">
+		Point at any chart, and the line marks the same moment on all three. Drag to move the ship there, or use the
+		sliders. Shaded times are safe. The trip to the dock takes two hours, shown by the bar on the seabed, and the ship
+		needs a metre of water under it all the way.
+	</p>
+
+	<div class="sliders">
+		<div class="control">
+			<label for="tide-draft">
+				How deep the ship sits: <output for="tide-draft" data-draft>{draft.toFixed(1)} m</output>
+			</label>
+			<input
+				id="tide-draft"
+				type="range"
+				min={DRAFT.min}
+				max={DRAFT.max}
+				step="0.1"
+				value={draft}
+				autocomplete="off"
+			/>
+		</div>
+		<div class="control">
+			<label for="tide-entry">Sets off: <output for="tide-entry" data-entry>{describeTime(entry)}</output></label>
+			<input
+				id="tide-entry"
+				type="range"
+				min={ENTRY.min}
+				max={ENTRY.max}
+				step={STEP}
+				value={entry}
+				aria-valuetext={describeTime(entry)}
+				autocomplete="off"
+			/>
+		</div>
+	</div>
+	<p class="tide__list" data-list>{describeSlots(draft)}</p>
+	<p class="sr-only" aria-live="polite" data-announce></p>
+</div>
+
+<script>
+	import {
+		describeCurrent,
+		describeEntry,
+		describeGap,
+		describeSlots,
+		describeTime,
+		describeWater,
+		describeWind,
+		DRAFT,
+		END,
+		ENTRY,
+		findSlots,
+		isSafe,
+		nextSafe,
+		SPARE,
+		STEP,
+		waterAt,
+	} from "../data/tide";
+
+	const tide = document.querySelector<HTMLElement>("#tide-window")!;
+	const charts = tide.querySelector<HTMLElement>(".tide__charts")!;
+	const scene = tide.querySelector<HTMLElement>(".tide__scene")!;
+	const draftInput = tide.querySelector<HTMLInputElement>("#tide-draft")!;
+	const entryInput = tide.querySelector<HTMLInputElement>("#tide-entry")!;
+	const announcer = tide.querySelector<HTMLElement>("[data-announce]")!;
+
+	let draft = DRAFT.start;
+	let entry = ENTRY.start;
+	let heldFrom: number | null = null; // Where the ship was before a drag, to put it back on Escape.
+	let announceTimer = 0;
+
+	const write = (name: string, text: string) => (tide.querySelector(`[data-${name}]`)!.textContent = text);
+
+	/** Marks one moment on every chart. The charts share --at and the same width, so the lines always agree. */
+	function pointAt(minute: number) {
+		const at = Math.min(Math.max(Math.round(minute / 5) * 5, 0), END - 5);
+		tide.style.setProperty("--at", String(at));
+		tide.classList.toggle("is-line-late", at > END / 2);
+		write("water", `${describeTime(at)}, ${describeWater(at)}`);
+		write("current", describeCurrent(at));
+		write("wind", describeWind(at));
+	}
+
+	function update() {
+		tide.style.setProperty("--draft", String(draft));
+		tide.style.setProperty("--entry", String(entry));
+		tide.style.setProperty("--water", waterAt(entry).toFixed(2));
+		tide.classList.toggle("is-problem", !isSafe(draft, entry));
+		tide.classList.toggle("is-late", entry > END / 2);
+		tide.querySelector(".tide__status")!.textContent = describeEntry(draft, entry);
+		const slots = findSlots(draft);
+		for (const row of tide.querySelectorAll("[data-slots]")) {
+			row.replaceChildren(
+				...slots.map(({ from, to }) => {
+					const slot = document.createElement("span");
+					slot.style.setProperty("--from", String(from));
+					slot.style.setProperty("--to", String(to));
+					return slot;
+				}),
+			);
+		}
+		pointAt(entry);
+		write("under", describeGap(draft, entry));
+		write("need", `Needs ${(draft + SPARE).toFixed(1)} m`);
+		write("draft", `${draft.toFixed(1)} m`);
+		write("entry", describeTime(entry));
+		write("list", describeSlots(draft));
+		draftInput.value = String(draft);
+		entryInput.value = String(entry);
+		entryInput.setAttribute("aria-valuetext", describeTime(entry));
+	}
+
+	function announce() {
+		clearTimeout(announceTimer);
+		announceTimer = window.setTimeout(() => {
+			const reading = `Water ${describeWater(entry)}. Current ${describeCurrent(entry)}. Wind ${describeWind(entry)}.`;
+			announcer.textContent = `${describeEntry(draft, entry)} ${reading}`;
+		}, 400);
+	}
+
+	function setEntry(minute: number) {
+		entry = Math.min(Math.max(Math.round(minute / STEP) * STEP, ENTRY.min), ENTRY.max);
+		update();
+	}
+
+	const minuteAt = (event: PointerEvent) => {
+		const left = scene.getBoundingClientRect().left + scene.clientLeft;
+		return ((event.clientX - left) / scene.clientWidth) * END;
+	};
+
+	charts.addEventListener("pointerdown", (event) => {
+		if (event.button !== 0 || heldFrom !== null) return;
+		heldFrom = entry;
+		charts.setPointerCapture(event.pointerId);
+		charts.classList.add("is-held");
+		if (event.pointerType === "mouse") setEntry(minuteAt(event));
+	});
+
+	charts.addEventListener("pointermove", (event) => {
+		if (heldFrom !== null) setEntry(minuteAt(event));
+		else pointAt(minuteAt(event));
+	});
+
+	// With no mouse over the charts, the line waits at the ship.
+	charts.addEventListener("pointerleave", () => pointAt(entry));
+
+	function endDrag(keep: boolean) {
+		if (heldFrom === null) return;
+		const before = heldFrom;
+		heldFrom = null;
+		charts.classList.remove("is-held");
+		if (keep) announce();
+		else setEntry(before);
+	}
+
+	charts.addEventListener("pointerup", (event) => {
+		if (heldFrom !== null) setEntry(minuteAt(event));
+		endDrag(true);
+	});
+	charts.addEventListener("pointercancel", () => endDrag(false));
+	document.addEventListener("keydown", ({ key }) => {
+		if (key === "Escape") endDrag(false);
+	});
+
+	draftInput.addEventListener("input", () => {
+		draft = draftInput.valueAsNumber;
+		update();
+		announce();
+	});
+
+	entryInput.addEventListener("input", () => {
+		setEntry(entryInput.valueAsNumber);
+		announce();
+	});
+
+	tide.querySelector("[data-next]")!.addEventListener("click", () => {
+		// From a safe time, move on to the next stretch.
+		const current = findSlots(draft).find(({ from, to }) => entry >= from && entry <= to);
+		setEntry(nextSafe(draft, current ? current.to + STEP : entry) ?? entry);
+		announce();
+	});
+
+	tide.querySelector("[data-reset]")!.addEventListener("click", () => {
+		draft = DRAFT.start;
+		setEntry(ENTRY.start);
+		announce();
+	});
+</script>

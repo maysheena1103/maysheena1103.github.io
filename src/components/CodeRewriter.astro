@@ -1,0 +1,153 @@
+---
+import { countChanges, rewrite, sample } from "../data/rewrite";
+
+const pieces = rewrite(sample, "names");
+---
+
+<div class="rewriter" id="code-rewriter">
+	<div class="rewriter__bar">
+		<fieldset class="control rewriter__mode">
+			<legend>How to rewrite it</legend>
+			<div class="segments">
+				<label><input type="radio" name="rewrite-mode" value="names" autocomplete="off" checked /><span>Names only</span></label>
+				<label><input type="radio" name="rewrite-mode" value="sizes" autocomplete="off" /><span>Names and sizes</span></label>
+			</div>
+		</fieldset>
+		<p class="rewriter__verdict" aria-live="polite" data-verdict>{countChanges(pieces)} classes rewritten.</p>
+		<button class="button button--quiet" type="button" data-reset>Reset</button>
+	</div>
+
+	<div class="rewriter__pair">
+		<div>
+			<label class="rewriter__title" for="rewriter-source">Old code</label>
+			<textarea
+				class="rewriter__code"
+				id="rewriter-source"
+				rows={sample.split("\n").length}
+				wrap="off"
+				spellcheck="false"
+				autocapitalize="off"
+				autocomplete="off"
+				set:text={sample}
+			/>
+		</div>
+		<div>
+			<h3 class="rewriter__title" id="rewriter-new">New code</h3>
+			<pre class="rewriter__code" tabindex="0" role="region" aria-labelledby="rewriter-new"><code data-output>{pieces.map(({ text, changed }) => (changed ? <mark>{text}</mark> : text))}</code></pre>
+		</div>
+		<div>
+			<h3 class="rewriter__title">Old page</h3>
+			<div class="rewriter__page" inert data-old set:html={sample} />
+		</div>
+		<div>
+			<h3 class="rewriter__title">New page</h3>
+			<div class="rewriter__page" inert data-new set:html={pieces.map(({ text }) => text).join("")} />
+		</div>
+	</div>
+
+	<p class="rewriter__help">
+		You can edit the old code. The new page marks every part that no longer matches the old one.
+	</p>
+</div>
+
+<script>
+	import { countChanges, rewrite, sample, type Mode } from "../data/rewrite";
+
+	const rewriter = document.querySelector<HTMLElement>("#code-rewriter")!;
+	const source = rewriter.querySelector<HTMLTextAreaElement>("#rewriter-source")!;
+	const output = rewriter.querySelector<HTMLElement>("[data-output]")!;
+	const verdict = rewriter.querySelector<HTMLElement>("[data-verdict]")!;
+	const [oldPage, newPage] = ["[data-old]", "[data-new]"].map((name) => rewriter.querySelector<HTMLElement>(name)!);
+
+	const TAGS = new Set("DIV SPAN P STRONG EM B I SMALL BUTTON UL OL LI SECTION HEADER FOOTER H3 H4".split(" "));
+	const STYLES = ["display", "flexDirection", "fontWeight", "textAlign", "paddingTop", "paddingLeft"] as const;
+
+	/** Copies plain tags, classes and text, and nothing else, so typed code can't run or load anything. */
+	function copyInto(target: Element, from: Node) {
+		for (const node of from.childNodes) {
+			if (node instanceof Text) target.append(node.data);
+			else if (node instanceof Element && TAGS.has(node.tagName)) {
+				const copy = document.createElement(node.tagName);
+				if (node.className) copy.className = node.className;
+				copyInto(copy, node);
+				target.append(copy);
+			}
+		}
+	}
+
+	function show(page: HTMLElement, code: string) {
+		page.replaceChildren();
+		copyInto(page, new DOMParser().parseFromString(code, "text/html").body);
+	}
+
+	/** Measures every element on both pages, and marks the ones that differ. */
+	function compare() {
+		const [before, after] = [oldPage, newPage].map((page) => {
+			const origin = page.getBoundingClientRect();
+			return [...page.querySelectorAll<HTMLElement>("*")].map((element) => {
+				const { left, top, width, height } = element.getBoundingClientRect();
+				const style = getComputedStyle(element);
+				return {
+					element,
+					box: [left - origin.left, top - origin.top, width, height],
+					look: STYLES.map((name) => style[name]).join(),
+				};
+			});
+		});
+		let changed = 0;
+		let furthest = 0;
+		after.forEach(({ element, box, look }, index) => {
+			const shift = Math.max(...box.map((side, i) => Math.abs(side - before[index].box[i])));
+			const differs = shift > 0.5 || look !== before[index].look;
+			element.toggleAttribute("data-changed", differs);
+			if (differs) changed++;
+			furthest = Math.max(furthest, shift);
+		});
+		return { total: after.length, changed, furthest: Math.round(furthest) };
+	}
+
+	function report() {
+		const { total, changed, furthest } = compare();
+		const count = countChanges(rewrite(source.value, mode()));
+		const rewritten = `${count} ${count === 1 ? "class" : "classes"} rewritten.`;
+		const text = !total
+			? "Nothing to compare yet. Type some code, or press Reset."
+			: changed
+				? `${rewritten} ${changed} of ${total} parts look different${furthest ? `, by up to ${furthest} pixels` : ""}.`
+				: `${rewritten} All ${total} parts match exactly.`;
+		verdict.classList.toggle("is-problem", changed > 0);
+		if (verdict.textContent !== text) verdict.textContent = text;
+	}
+
+	const mode = () => rewriter.querySelector<HTMLInputElement>("[name=rewrite-mode]:checked")!.value as Mode;
+
+	function update() {
+		const pieces = rewrite(source.value, mode());
+		output.replaceChildren(
+			...pieces.map(({ text, changed }) => {
+				if (!changed) return text;
+				const mark = document.createElement("mark");
+				mark.textContent = text;
+				return mark;
+			}),
+		);
+		source.rows = Math.max(source.value.split("\n").length, 6);
+		show(oldPage, source.value);
+		show(newPage, pieces.map(({ text }) => text).join(""));
+		report();
+	}
+
+	source.addEventListener("input", update);
+	rewriter.addEventListener("change", ({ target }) => {
+		if (target instanceof HTMLInputElement) update();
+	});
+	rewriter.querySelector("[data-reset]")!.addEventListener("click", () => {
+		source.value = sample;
+		rewriter.querySelector<HTMLInputElement>("[value=names]")!.checked = true;
+		update();
+	});
+
+	update();
+	new ResizeObserver(report).observe(oldPage);
+	document.fonts.ready.then(report);
+</script>

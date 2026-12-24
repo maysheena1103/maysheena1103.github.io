@@ -1,0 +1,509 @@
+---
+// The drawing is a canvas. The sliders and lists below it do everything the mouse can, and say in words what it shows.
+import { describeMooring, DOCK, EDGE, findFault, LENGTH, posts, ropeLength, ropes, startingMooring } from "../data/mooring";
+
+const note = (rope: number) =>
+	findFault(startingMooring, rope) ?? `${ropeLength(startingMooring, rope)} m. ${ropes[rope].job}.`;
+const hasFault = ropes.some((_, rope) => findFault(startingMooring, rope));
+---
+
+<div class="mooring" id="mooring-plan">
+	<div class="mooring__bar">
+		<p class:list={["mooring__status", { "is-problem": hasFault }]}>{describeMooring(startingMooring)}</p>
+		<button class="button" type="button" data-tie>Tie up for me</button>
+		<button class="button button--quiet" type="button" data-reset>Reset</button>
+	</div>
+
+	<div class="mooring__scene">
+		<canvas
+			class="mooring__canvas"
+			role="img"
+			aria-label="A ship beside a dock with numbered posts, seen from above, with six ropes between them"
+			aria-describedby="mooring-help"
+		></canvas>
+	</div>
+
+	<p class="mooring__help" id="mooring-help">
+		Drag a rope to another post, or drag the ship. You can also select a rope, then a post. The ship and posts are to
+		scale. The water between them is drawn wider, so the ropes are easy to see.
+	</p>
+
+	<div class="sliders">
+		<div class="control">
+			<label for="mooring-at">Place on the dock: <output for="mooring-at" data-at>{startingMooring.at} m</output></label>
+			<input
+				id="mooring-at"
+				type="range"
+				min={EDGE}
+				max={DOCK - EDGE - startingMooring.length}
+				step="5"
+				value={startingMooring.at}
+				autocomplete="off"
+			/>
+		</div>
+		<div class="control">
+			<label for="mooring-length">
+				Ship length: <output for="mooring-length" data-length>{startingMooring.length} m</output>
+			</label>
+			<input
+				id="mooring-length"
+				type="range"
+				min={LENGTH.min}
+				max={LENGTH.max}
+				step="10"
+				value={startingMooring.length}
+				autocomplete="off"
+			/>
+		</div>
+	</div>
+
+	<ol class="mooring__ropes">
+		{ropes.map(({ id, name }, rope) => (
+			<li class:list={["rope", { "is-problem": findFault(startingMooring, rope) }]} data-rope={rope}>
+				<span class="rope__number" aria-hidden="true">{rope + 1}</span>
+				<label for={`rope-${id}`}>{name}</label>
+				<select id={`rope-${id}`} aria-describedby={`rope-${id}-note`} autocomplete="off">
+					{posts.map((_, post) => (
+						<option value={post} selected={post === startingMooring.tied[rope]}>Post {post + 1}</option>
+					))}
+				</select>
+				<p class="rope__note" id={`rope-${id}-note`}>{note(rope)}</p>
+			</li>
+		))}
+	</ol>
+	<p class="sr-only" aria-live="polite" data-announce></p>
+</div>
+
+<script>
+	import {
+		describeMooring,
+		DOCK,
+		EDGE,
+		findFault,
+		LENGTH,
+		posts,
+		ropeLength,
+		ropes,
+		startingMooring,
+		tieUp,
+		type Mooring,
+	} from "../data/mooring";
+
+	type Point = { x: number; y: number };
+	type Drag =
+		| { kind: "rope"; rope: number; from: Point; to: Point; moved: boolean; before: Mooring }
+		| { kind: "ship"; from: Point; before: Mooring };
+
+	const SIDE = 14; // Space left and right of the dock, in pixels.
+	const TOP = 40; // Room above the longest ship for its length.
+	const QUAY = 52;
+	const plan = document.querySelector<HTMLElement>("#mooring-plan")!;
+	const canvas = plan.querySelector("canvas")!;
+	const pen = canvas.getContext("2d")!;
+	const status = plan.querySelector<HTMLElement>(".mooring__status")!;
+	const announcer = plan.querySelector<HTMLElement>("[data-announce]")!;
+	const atInput = plan.querySelector<HTMLInputElement>("#mooring-at")!;
+	const lengthInput = plan.querySelector<HTMLInputElement>("#mooring-length")!;
+	const rows = [...plan.querySelectorAll<HTMLElement>("[data-rope]")];
+	const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+	const copy = (from: Mooring): Mooring => ({ ...from, tied: [...from.tied] });
+	let mooring = copy(startingMooring);
+	let drag: Drag | null = null;
+	let active: number | null = null; // The rope picked out, waiting for a post.
+	let ends = mooring.tied.map((post) => posts[post]); // Where each rope is drawn, easing toward its post.
+	let colours: Record<"ink" | "muted" | "line" | "bg" | "accent" | "on-accent" | "alert", string> | null = null;
+	let frame = 0;
+	let announceTimer = 0;
+
+	//#region DRAWING SECTION
+	/** Canvas can't read custom properties, so a hidden element works each colour out. */
+	function readColours() {
+		const probe = document.createElement("span");
+		probe.hidden = true;
+		plan.append(probe);
+		const read = (name: string) => {
+			probe.style.color = `var(--${name})`;
+			return getComputedStyle(probe).color;
+		};
+		const found = {
+			ink: read("ink"),
+			muted: read("muted"),
+			line: read("line"),
+			bg: read("bg"),
+			accent: read("accent"),
+			"on-accent": read("on-accent"),
+			alert: read("alert"),
+		};
+		probe.remove();
+		return found;
+	}
+
+	function layout() {
+		const { clientWidth: width, clientHeight: height } = canvas;
+		const scale = (width - SIDE * 2) / DOCK;
+		const beam = (length: number) => (length * scale) / 6.5;
+		const side = TOP + beam(LENGTH.max); // The ship's edge on the dock side stays put as it grows.
+		const half = beam(mooring.length) / 2;
+		return {
+			width,
+			height,
+			scale,
+			half,
+			side,
+			middle: side - half,
+			quay: height - QUAY,
+			small: width < 560,
+			x: (metres: number) => SIDE + metres * scale,
+		};
+	}
+
+	const cubic = (t: number, a: number, b: number, c: number, d: number) =>
+		(1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d;
+
+	/** Half the ship's width at a point along it, matching the curve of the bow in drawShip. */
+	function widthAt(along: number) {
+		if (along <= 0.74) return 1;
+		let [low, high] = [0, 1];
+		for (let i = 0; i < 20; i++) {
+			const t = (low + high) / 2;
+			if (cubic(t, 0.74, 0.88, 0.97, 1) < along) low = t;
+			else high = t;
+		}
+		return cubic(low, 1, 1, 0.4, 0);
+	}
+
+	/** Both ends of a rope, in pixels. */
+	function ropeEnds(rope: number): [Point, Point] {
+		const { x, middle, half, quay } = layout();
+		const { from } = ropes[rope];
+		const start = { x: x(mooring.at + from * mooring.length), y: middle + half * widthAt(from) };
+		const held = drag?.kind === "rope" && drag.moved && drag.rope === rope;
+		return [start, held ? (drag as { to: Point }).to : { x: x(ends[rope]), y: quay + 13 }];
+	}
+
+	function label(text: string, x: number, y: number, size: number, colour: string, weight = 400) {
+		pen.font = `${weight} ${size}px ${getComputedStyle(canvas).fontFamily}`;
+		pen.textAlign = "center";
+		pen.textBaseline = "middle";
+		pen.fillStyle = colour;
+		pen.fillText(text, x, y);
+	}
+
+	function stroke(points: Point[], colour: string, width: number, dash: number[] = []) {
+		pen.beginPath();
+		points.forEach(({ x, y }) => pen.lineTo(x, y));
+		pen.setLineDash(dash);
+		pen.lineWidth = width;
+		pen.strokeStyle = colour;
+		pen.stroke();
+		pen.setLineDash([]);
+	}
+
+	function drawWater() {
+		const { width, quay } = layout();
+		pen.globalAlpha = 0.28;
+		for (let row = 0; row * 34 < quay; row++) {
+			for (let x = row % 2 ? 60 : 8; x < width; x += 104) {
+				pen.beginPath();
+				pen.arc(x, row * 34 + 24, 9, Math.PI * 1.15, Math.PI * 1.85);
+				pen.arc(x + 16, row * 34 + 24, 9, Math.PI * 1.15, Math.PI * 1.85);
+				pen.lineWidth = 1.5;
+				pen.strokeStyle = colours!.line;
+				pen.stroke();
+			}
+		}
+		pen.globalAlpha = 1;
+	}
+
+	function drawDock() {
+		const { width, quay, x, small } = layout();
+		pen.fillStyle = colours!.bg;
+		pen.fillRect(0, quay, width, QUAY);
+		pen.globalAlpha = 0.2;
+		pen.fillStyle = colours!.line;
+		pen.fillRect(0, quay, width, QUAY);
+		pen.globalAlpha = 1;
+		pen.fillStyle = colours!.ink;
+		pen.fillRect(0, quay, width, 3);
+		posts.forEach((metres, post) => {
+			const target = drag?.kind === "rope" && drag.moved && mooring.tied[drag.rope] === post;
+			pen.beginPath();
+			pen.arc(x(metres), quay + 14, target ? 10 : small ? 6 : 7, 0, Math.PI * 2);
+			pen.fillStyle = mooring.tied.includes(post) ? colours!.accent : colours!.line;
+			pen.fill();
+			label(String(post + 1), x(metres), quay + 37, 13, target ? colours!.ink : colours!.muted, target ? 700 : 400);
+		});
+	}
+
+	function drawShip() {
+		const { x, middle, half, scale, quay } = layout();
+		const [left, long] = [x(mooring.at), mooring.length * scale];
+		const along = (part: number) => left + part * long;
+		const block = (from: number, to: number, share: number) =>
+			pen.fillRect(along(from), middle - half * share, (to - from) * long, half * share * 2);
+
+		// Where the ship starts and ends on the dock.
+		for (const edge of [0, 1]) {
+			stroke([{ x: along(edge), y: middle }, { x: along(edge), y: quay }], colours!.line, 1, [3, 4]);
+		}
+
+		pen.beginPath();
+		pen.moveTo(along(0.03), middle - half);
+		pen.lineTo(along(0.74), middle - half);
+		pen.bezierCurveTo(along(0.88), middle - half, along(0.97), middle - half * 0.4, along(1), middle);
+		pen.bezierCurveTo(along(0.97), middle + half * 0.4, along(0.88), middle + half, along(0.74), middle + half);
+		pen.lineTo(along(0.03), middle + half);
+		pen.quadraticCurveTo(along(0), middle + half, along(0), middle + half * 0.5);
+		pen.lineTo(along(0), middle - half * 0.5);
+		pen.quadraticCurveTo(along(0), middle - half, along(0.03), middle - half);
+		pen.fillStyle = colours!.accent;
+		pen.fill();
+
+		pen.fillStyle = colours!["on-accent"];
+		pen.globalAlpha = 0.25;
+		for (let hatch = 0; hatch < 6; hatch++) block(0.21 + hatch * 0.09, 0.285 + hatch * 0.09, 0.66);
+		pen.globalAlpha = 0.9;
+		block(0.08, 0.16, 0.7);
+		block(0.135, 0.16, 0.88);
+		pen.globalAlpha = 1;
+		pen.fillStyle = colours!.accent;
+		block(0.095, 0.12, 0.22);
+
+		const y = middle - half - 14;
+		const ends = [along(0), along(1)];
+		const text = `${mooring.length} m`;
+		stroke([{ x: ends[0], y }, { x: (ends[0] + ends[1]) / 2 - 30, y }], colours!.muted, 1.5);
+		stroke([{ x: (ends[0] + ends[1]) / 2 + 30, y }, { x: ends[1], y }], colours!.muted, 1.5);
+		for (const end of ends) stroke([{ x: end, y: y - 5 }, { x: end, y: y + 5 }], colours!.muted, 1.5);
+		label(text, (ends[0] + ends[1]) / 2, y, 14, colours!.ink, 600);
+	}
+
+	function drawRopes() {
+		const size = layout().small ? 7.5 : 10;
+		ropes.forEach((_, rope) => {
+			const [start, end] = ropeEnds(rope);
+			const fault = findFault(mooring, rope);
+			const colour = fault ? colours!.alert : colours!.ink;
+			const width = rope === active || (drag?.kind === "rope" && drag.rope === rope) ? 5 : 2.5;
+			stroke([start, end], colour, width, fault ? [7, 5] : []);
+			pen.beginPath();
+			pen.arc(end.x, end.y, 3.5, 0, Math.PI * 2);
+			pen.fillStyle = colour;
+			pen.fill();
+			pen.beginPath();
+			pen.arc(start.x, start.y, size, 0, Math.PI * 2);
+			pen.fillStyle = rope === active ? colour : colours!.bg;
+			pen.fill();
+			pen.lineWidth = 2;
+			pen.strokeStyle = colour;
+			pen.stroke();
+			label(String(rope + 1), start.x, start.y + 0.5, size * 1.25, rope === active ? colours!.bg : colour, 700);
+		});
+	}
+
+	function draw() {
+		frame = 0;
+		colours ??= readColours();
+		const sharp = window.devicePixelRatio || 1;
+		const [width, height] = [canvas.clientWidth, canvas.clientHeight].map((side) => Math.round(side * sharp));
+		if (canvas.width !== width || canvas.height !== height) {
+			canvas.width = width;
+			canvas.height = height;
+		}
+		let moving = false;
+		ends = ends.map((end, rope) => {
+			const target = posts[mooring.tied[rope]];
+			if (calm.matches || Math.abs(target - end) < 0.3) return target;
+			moving = true;
+			return end + (target - end) * 0.22;
+		});
+		pen.setTransform(sharp, 0, 0, sharp, 0, 0);
+		pen.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+		drawWater();
+		drawDock();
+		drawShip();
+		drawRopes();
+		if (moving) redraw();
+	}
+
+	function redraw() {
+		frame ||= requestAnimationFrame(draw);
+	}
+	//#endregion
+
+	/** Shows the current mooring everywhere: drawing, message, sliders and lists. */
+	function update() {
+		const faults = ropes.map((_, rope) => findFault(mooring, rope));
+		rows.forEach((row, rope) => {
+			row.classList.toggle("is-problem", faults[rope] !== null);
+			row.querySelector("select")!.value = String(mooring.tied[rope]);
+			row.querySelector(".rope__note")!.textContent =
+				faults[rope] ?? `${ropeLength(mooring, rope)} m. ${ropes[rope].job}.`;
+		});
+		status.textContent = describeMooring(mooring);
+		status.classList.toggle("is-problem", faults.some(Boolean));
+		atInput.max = String(DOCK - EDGE - mooring.length);
+		atInput.value = String(mooring.at);
+		lengthInput.value = String(mooring.length);
+		plan.querySelector("[data-at]")!.textContent = `${mooring.at} m`;
+		plan.querySelector("[data-length]")!.textContent = `${mooring.length} m`;
+		redraw();
+	}
+
+	function announce() {
+		clearTimeout(announceTimer);
+		announceTimer = window.setTimeout(() => (announcer.textContent = describeMooring(mooring)), 400);
+	}
+
+	function place(at: number, length = mooring.length) {
+		const snapped = Math.round(at / 5) * 5;
+		mooring = { ...mooring, length, at: Math.min(Math.max(snapped, EDGE), DOCK - EDGE - length) };
+		update();
+	}
+
+	function tie(rope: number, post: number) {
+		mooring.tied[rope] = post;
+		update();
+	}
+
+	//#region POINTER SECTION
+	const pointIn = (event: PointerEvent): Point => {
+		const box = canvas.getBoundingClientRect();
+		return { x: event.clientX - box.left, y: event.clientY - box.top };
+	};
+
+	function nearestPost(x: number) {
+		const at = layout().x;
+		return posts.reduce((best, metres, post) => (Math.abs(at(metres) - x) < Math.abs(at(posts[best]) - x) ? post : best), 0);
+	}
+
+	function ropeNear(point: Point, reach: number) {
+		const distances = ropes.map((_, rope) => {
+			const [a, b] = ropeEnds(rope);
+			const [dx, dy] = [b.x - a.x, b.y - a.y];
+			const t = Math.min(Math.max(((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy), 0), 1);
+			return Math.hypot(point.x - a.x - t * dx, point.y - a.y - t * dy);
+		});
+		const closest = distances.indexOf(Math.min(...distances));
+		return distances[closest] <= reach ? closest : null;
+	}
+
+	function onShip({ x, y }: Point) {
+		const { middle, half, scale, x: at } = layout();
+		return Math.abs(y - middle) <= half + 4 && x >= at(mooring.at) && x <= at(mooring.at) + mooring.length * scale;
+	}
+
+	canvas.addEventListener("pointerdown", (event) => {
+		if (drag || event.button !== 0) return;
+		const point = pointIn(event);
+		const post = point.y > layout().quay - 8 ? nearestPost(point.x) : null;
+		if (active !== null && post !== null && mooring.tied[active] !== post) {
+			tie(active, post);
+			active = null;
+			announce();
+			return;
+		}
+		const rope = ropeNear(point, event.pointerType === "mouse" ? 9 : 16);
+		if (rope !== null) drag = { kind: "rope", rope, from: point, to: point, moved: false, before: copy(mooring) };
+		else if (onShip(point)) drag = { kind: "ship", from: point, before: copy(mooring) };
+		else active = null;
+		if (drag) canvas.setPointerCapture(event.pointerId);
+		redraw();
+	});
+
+	canvas.addEventListener("pointermove", (event) => {
+		const point = pointIn(event);
+		if (!drag) {
+			canvas.style.cursor = ropeNear(point, 9) !== null || onShip(point) ? "grab" : "";
+			return;
+		}
+		canvas.style.cursor = "grabbing";
+		if (drag.kind === "ship") return place(drag.before.at + (point.x - drag.from.x) / layout().scale);
+		drag.moved ||= Math.hypot(point.x - drag.from.x, point.y - drag.from.y) > 4;
+		if (!drag.moved) return;
+		drag.to = point;
+		tie(drag.rope, nearestPost(point.x));
+	});
+
+	function endDrag(keep: boolean) {
+		if (!drag) return;
+		const done = drag;
+		drag = null;
+		canvas.style.cursor = "";
+		if (!keep) mooring = done.before;
+		if (done.kind === "rope") {
+			if (done.moved) {
+				// Carry on from where the rope was let go.
+				ends[done.rope] = (done.to.x - SIDE) / layout().scale;
+				active = null;
+			} else if (keep) active = active === done.rope ? null : done.rope;
+		}
+		update();
+		if (keep) announce();
+	}
+
+	canvas.addEventListener("pointerup", () => endDrag(true));
+	canvas.addEventListener("pointercancel", () => endDrag(false));
+	document.addEventListener("keydown", ({ key }) => {
+		if (key === "Escape") endDrag(false);
+	});
+	//#endregion
+
+	//#region CONTROLS SECTION
+	atInput.addEventListener("input", () => {
+		place(atInput.valueAsNumber);
+		announce();
+	});
+
+	// The ship grows from its middle, so it stays by the same posts.
+	lengthInput.addEventListener("input", () => {
+		const length = lengthInput.valueAsNumber;
+		place(mooring.at + (mooring.length - length) / 2, length);
+		announce();
+	});
+
+	rows.forEach((row, rope) => {
+		const select = row.querySelector("select")!;
+		select.addEventListener("change", () => {
+			tie(rope, Number(select.value));
+			announce();
+		});
+		// Picks the rope out on the drawing while its list is in use.
+		select.addEventListener("focus", () => {
+			active = rope;
+			redraw();
+		});
+		select.addEventListener("blur", () => {
+			active = null;
+			redraw();
+		});
+	});
+
+	plan.querySelector("[data-tie]")!.addEventListener("click", () => {
+		mooring = tieUp(mooring);
+		active = null;
+		update();
+		announce();
+	});
+
+	plan.querySelector("[data-reset]")!.addEventListener("click", () => {
+		mooring = copy(startingMooring);
+		active = null;
+		update();
+		announce();
+	});
+	//#endregion
+
+	const recolour = () => {
+		colours = null;
+		redraw();
+	};
+	new MutationObserver(recolour).observe(document.documentElement, {
+		attributeFilter: ["data-theme", "data-scheme", "style"],
+	});
+	matchMedia("(prefers-color-scheme: dark)").addEventListener("change", recolour);
+	new ResizeObserver(redraw).observe(canvas);
+	document.fonts.ready.then(redraw);
+	update();
+</script>

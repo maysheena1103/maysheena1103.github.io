@@ -1,6 +1,6 @@
 ---
 // The live demo. A theme sets the starting point; the other controls adjust it.
-import { themes } from "../data/themes";
+import { defaultTheme, themes } from "../data/themes";
 ---
 
 <div class="lab" id="theme-lab">
@@ -10,10 +10,10 @@ import { themes } from "../data/themes";
 		<fieldset class="control control--wide">
 			<legend>Theme</legend>
 			<div class="themes">
-				{themes.map(({ id, name, hue, radius }, index) => (
+				{themes.map(({ id, name, zh, hue, radius }) => (
 					<label class="theme" data-theme={id} style={`--hue: ${hue}`}>
-						<input type="radio" name="theme" value={id} data-hue={hue} data-radius={radius} checked={index === 0} />
-						<span>{name}</span>
+						<input type="radio" name="theme" value={id} data-hue={hue} data-radius={radius} checked={id === defaultTheme.id} />
+						<span class="patterned">{name} <span lang="zh-Hant">{zh}</span></span>
 					</label>
 				))}
 			</div>
@@ -21,12 +21,12 @@ import { themes } from "../data/themes";
 
 		<div class="control">
 			<label for="hue">Hue</label>
-			<input class="hue-range" id="hue" name="hue" type="range" min="1" max="360" value="155" />
+			<input class="hue-range" id="hue" name="hue" type="range" min="1" max="360" value={defaultTheme.hue} />
 		</div>
 
 		<div class="control">
 			<label for="radius">Corner radius</label>
-			<input id="radius" name="radius" type="range" min="0" max="20" value="6" />
+			<input id="radius" name="radius" type="range" min="0" max="20" value={defaultTheme.radius} />
 		</div>
 
 		<fieldset class="control">
@@ -52,9 +52,9 @@ import { themes } from "../data/themes";
 
 	<div class="lab__result">
 		<p>These settings drive every page. The current values:</p>
-		<pre><code id="lab-output">[data-theme="pine"] &#123;
-  --hue: 155;
-  --radius: 6px;
+		<pre><code id="lab-output">[data-theme="{defaultTheme.id}"] &#123;
+  --hue: {defaultTheme.hue};
+  --radius: {defaultTheme.radius}px;
   --density: 1;
   color-scheme: light dark;
 &#125;</code></pre>

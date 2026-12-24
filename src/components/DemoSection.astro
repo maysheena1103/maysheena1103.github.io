@@ -1,0 +1,31 @@
+---
+// One demo with its heading and intro. The home page shows two, the Demos page shows them all.
+import { demos, type DemoId } from "../data/demos";
+import BerthPlanner from "./BerthPlanner.astro";
+import CodeRewriter from "./CodeRewriter.astro";
+import MooringPlan from "./MooringPlan.astro";
+import Seal from "./Seal.astro";
+import StyleChecker from "./StyleChecker.astro";
+import TideWindow from "./TideWindow.astro";
+
+interface Props {
+	id: DemoId;
+	tint?: boolean;
+}
+
+const { id, tint = false } = Astro.props;
+const { title, zh, lead } = demos[id];
+---
+
+<section class:list={["section", { "section--tint": tint }]} id={id}>
+	<div class="wrap">
+		<h2>{title}<Seal>{zh}</Seal></h2>
+		<p class="lead">{lead}</p>
+		{id === "tide" && <TideWindow />}
+		{id === "berths" && <BerthPlanner />}
+		{id === "mooring" && <MooringPlan />}
+		{id === "rewriter" && <CodeRewriter />}
+		{id === "checker" && <StyleChecker />}
+		<slot />
+	</div>
+</section>
