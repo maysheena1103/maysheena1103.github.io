@@ -2,7 +2,7 @@
 import { getCollection, render, type CollectionEntry } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import { categoryNames } from "../../data/categories";
-import { site } from "../../data/site";
+import { link, site } from "../../data/site";
 
 export async function getStaticPaths() {
 	const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b.data.order);
@@ -37,8 +37,8 @@ const { Content } = await render(story);
 				Employer work, described in general terms.
 			</p>
 			<nav class="case__nav" aria-label="Stories">
-				<a href={`/work/${next.id}/`}>Next: {next.data.title}</a>
-				<a href="/#work">All stories</a>
+				<a href={link(`work/${next.id}/`)}>Next: {next.data.title}</a>
+				<a href={link("#work")}>All stories</a>
 			</nav>
 		</div>
 	</article>
