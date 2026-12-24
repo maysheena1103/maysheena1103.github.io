@@ -4,7 +4,7 @@ import "@fontsource-variable/hanken-grotesk";
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/gabarito";
 import "../styles/global.scss";
-import { site } from "../data/site";
+import { link, site } from "../data/site";
 
 interface Props {
 	title: string;
@@ -21,7 +21,7 @@ const { title, description } = Astro.props;
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<link rel="icon" href={link("favicon.svg")} type="image/svg+xml" />
 		<script is:inline>
 			// Apply saved theme settings before the first paint.
 			try {
@@ -39,15 +39,15 @@ const { title, description } = Astro.props;
 		<a class="skip" href="#main">Skip to content</a>
 		<header class="site-header">
 			<div class="wrap site-header__row">
-				<a class="site-header__name" href="/">{site.name}</a>
+				<a class="site-header__name" href={link()}>{site.name}</a>
 				<nav aria-label="Main">
-					<a href="/#about">About</a>
-					<a href="/#work">Stories</a>
-					<a href="/#demo">Demos</a>
-					<a href="/#experience">Experience</a>
-					<a href="/#sites">Earlier sites</a>
-					<a href="/#toolkit">Toolkit</a>
-					<a href="/#contact">Contact</a>
+					<a href={link("#about")}>About</a>
+					<a href={link("#work")}>Stories</a>
+					<a href={link("#demo")}>Demos</a>
+					<a href={link("#experience")}>Experience</a>
+					<a href={link("#sites")}>Earlier sites</a>
+					<a href={link("#toolkit")}>Toolkit</a>
+					<a href={link("#contact")}>Contact</a>
 				</nav>
 			</div>
 		</header>
