@@ -1,3 +1,6 @@
+/** A page or file inside this site. The start of the address comes from `base` in astro.config.mjs. */
+export const link = (path = "") => `${import.meta.env.BASE_URL}${path}`;
+
 export const site = {
 	name: "Sheena Chen",
 	role: "Front-end engineer",
@@ -7,5 +10,5 @@ export const site = {
 	/** Shown publicly. Empty shows a placeholder. */
 	email: "maysheena1103@icloud.com",
 	/** Made from resume/resume.md by `npm run resume`. Empty shows a placeholder. */
-	resume: "/resume.pdf",
+	resume: link("resume.pdf"),
 };
