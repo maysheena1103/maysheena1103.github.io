@@ -1,0 +1,45 @@
+---
+import { getCollection, render, type CollectionEntry } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import { categoryNames } from "../../data/categories";
+import { site } from "../../data/site";
+
+export async function getStaticPaths() {
+	const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b.data.order);
+	return stories.map((story, index) => ({
+		params: { slug: story.id },
+		props: { story, next: stories[(index + 1) % stories.length] },
+	}));
+}
+
+interface Props {
+	story: CollectionEntry<"stories">;
+	next: CollectionEntry<"stories">;
+}
+
+const { story, next } = Astro.props;
+const { Content } = await render(story);
+---
+
+<Base title={`${story.data.title} | ${site.name}`} description={story.data.summary}>
+	<article>
+		<header class="case__header">
+			<div class="wrap">
+				<h1>{story.data.title}</h1>
+				<p>{story.data.summary}</p>
+			</div>
+		</header>
+
+		<div class="wrap case__body">
+			<Content />
+			<p class="case__note">
+				{story.data.categories.map((id) => categoryNames[id]).join(", ")}. Built with {story.data.tools}.
+				Employer work, described in general terms.
+			</p>
+			<nav class="case__nav" aria-label="Stories">
+				<a href={`/work/${next.id}/`}>Next: {next.data.title}</a>
+				<a href="/#work">All stories</a>
+			</nav>
+		</div>
+	</article>
+</Base>
