@@ -9,7 +9,7 @@ import Todo from "../components/Todo.astro";
 import { getCollection } from "astro:content";
 import { categoryIds, categoryNames } from "../data/categories";
 import { siteGroups } from "../data/client-sites";
-import { site } from "../data/site";
+import { link, site } from "../data/site";
 
 const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b.data.order);
 ---
@@ -66,7 +66,7 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 			<ul class="stories">
 				{stories.map(({ id, data }) => (
 					<li class="story" data-categories={data.categories.join(" ")}>
-						<h3><a href={`/work/${id}/`}>{data.title}</a></h3>
+						<h3><a href={link(`work/${id}/`)}>{data.title}</a></h3>
 						<div>
 							<p>{data.summary}</p>
 							<p class="meta">{data.categories.map((c) => categoryNames[c]).join(", ")}</p>
