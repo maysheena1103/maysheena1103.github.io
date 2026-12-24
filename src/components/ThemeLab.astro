@@ -1,0 +1,123 @@
+---
+// The live demo. A theme sets the starting point; the other controls adjust it.
+import { themes } from "../data/themes";
+---
+
+<div class="lab" id="theme-lab">
+	<form class="lab__controls" aria-labelledby="lab-title">
+		<h2 id="lab-title">Restyle this site</h2>
+
+		<fieldset class="control control--wide">
+			<legend>Theme</legend>
+			<div class="themes">
+				{themes.map(({ id, name, hue, radius }, index) => (
+					<label class="theme" data-theme={id} style={`--hue: ${hue}`}>
+						<input type="radio" name="theme" value={id} data-hue={hue} data-radius={radius} checked={index === 0} />
+						<span>{name}</span>
+					</label>
+				))}
+			</div>
+		</fieldset>
+
+		<div class="control">
+			<label for="hue">Hue</label>
+			<input class="hue-range" id="hue" name="hue" type="range" min="1" max="360" value="155" />
+		</div>
+
+		<div class="control">
+			<label for="radius">Corner radius</label>
+			<input id="radius" name="radius" type="range" min="0" max="20" value="6" />
+		</div>
+
+		<fieldset class="control">
+			<legend>Density</legend>
+			<div class="segments">
+				<label><input type="radio" name="density" value="0.75" /><span>Compact</span></label>
+				<label><input type="radio" name="density" value="1" checked /><span>Regular</span></label>
+				<label><input type="radio" name="density" value="1.35" /><span>Roomy</span></label>
+			</div>
+		</fieldset>
+
+		<fieldset class="control">
+			<legend>Light or dark</legend>
+			<div class="segments">
+				<label><input type="radio" name="scheme" value="system" checked /><span>System</span></label>
+				<label><input type="radio" name="scheme" value="light" /><span>Light</span></label>
+				<label><input type="radio" name="scheme" value="dark" /><span>Dark</span></label>
+			</div>
+		</fieldset>
+
+		<button class="button button--quiet" type="reset">Reset</button>
+	</form>
+
+	<div class="lab__result">
+		<p>These settings drive every page. The current values:</p>
+		<pre><code id="lab-output">[data-theme="pine"] &#123;
+  --hue: 155;
+  --radius: 6px;
+  --density: 1;
+  color-scheme: light dark;
+&#125;</code></pre>
+		<p>Lightness is fixed in the tokens, so text is designed to stay readable at any hue.</p>
+	</div>
+</div>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("#theme-lab form")!;
+	const output = document.querySelector<HTMLElement>("#lab-output")!;
+	const root = document.documentElement;
+	const KEY = "theme-lab";
+
+	const read = () => Object.fromEntries(new FormData(form)) as Record<string, string>;
+
+	function apply() {
+		const { theme, hue, radius, density, scheme } = read();
+		root.dataset.theme = theme;
+		root.style.setProperty("--hue", hue);
+		root.style.setProperty("--radius", `${radius}px`);
+		root.style.setProperty("--density", density);
+		root.dataset.scheme = scheme;
+		const colorScheme = scheme === "system" ? "light dark" : scheme;
+		output.textContent = `[data-theme="${theme}"] {\n  --hue: ${hue};\n  --radius: ${radius}px;\n  --density: ${density};\n  color-scheme: ${colorScheme};\n}`;
+	}
+
+	function restore() {
+		try {
+			const saved = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, string>;
+			for (const [name, value] of Object.entries(saved)) {
+				const field = form.elements.namedItem(name);
+				if (field instanceof RadioNodeList || field instanceof HTMLInputElement) field.value = value;
+			}
+		} catch {
+			// Storage can be blocked; the defaults still work.
+		}
+	}
+
+	form.addEventListener("input", ({ target }) => {
+		if (target instanceof HTMLInputElement && target.name === "theme") {
+			form.querySelector<HTMLInputElement>("#hue")!.value = target.dataset.hue!;
+			form.querySelector<HTMLInputElement>("#radius")!.value = target.dataset.radius!;
+		}
+		apply();
+		try {
+			localStorage.setItem(KEY, JSON.stringify(read()));
+		} catch {
+			// Not saved, but still applied to this page.
+		}
+	});
+
+	form.addEventListener("reset", () => {
+		// The fields return to their defaults just after this event.
+		setTimeout(() => {
+			apply();
+			try {
+				localStorage.removeItem(KEY);
+			} catch {
+				// Nothing was stored.
+			}
+		});
+	});
+
+	restore();
+	apply();
+</script>

@@ -1,0 +1,218 @@
+---
+// The plan is drawn from custom properties, so it renders without a script. The script only changes them.
+import {
+	days,
+	describePosts,
+	describeStatus,
+	describeTime,
+	DOCK,
+	findProblems,
+	HOURS,
+	posts,
+	startingPlan,
+} from "../data/berth-plan";
+
+const inTrouble = new Set(findProblems(startingPlan).flatMap(({ ships }) => ships.map(({ id }) => id)));
+---
+
+<div class="planner" id="berth-planner" style={`--dock: ${DOCK}; --hours: ${HOURS}`}>
+	<div class="planner__bar">
+		<p class:list={["planner__status", { "is-problem": inTrouble.size > 0 }]}>{describeStatus(startingPlan)}</p>
+		<fieldset class="control planner__zoom">
+			<legend>Zoom</legend>
+			<div class="segments">
+				<label><input type="radio" name="planner-zoom" value="4" /><span>Out</span></label>
+				<label><input type="radio" name="planner-zoom" value="6" checked /><span>Normal</span></label>
+				<label><input type="radio" name="planner-zoom" value="9" /><span>In</span></label>
+			</div>
+		</fieldset>
+		<button class="button button--quiet" type="button" data-reset>Reset</button>
+	</div>
+
+	<div class="planner__scene">
+		<div class="planner__dock" aria-hidden="true">
+			{posts.map((post) => (
+				<span class="planner__post" data-post={post} style={`--post: ${(post - 1) / (posts.length - 1)}`}>
+					{post % 4 === 1 && post}
+				</span>
+			))}
+		</div>
+
+		<div class="planner__times" aria-hidden="true">
+			{days.map((day) => (
+				<div>
+					<strong>{day}</strong>
+					<span>06</span>
+					<span>12</span>
+					<span>18</span>
+				</div>
+			))}
+		</div>
+
+		<div class="planner__board" role="group" aria-label="Berth plan" aria-describedby="planner-help">
+			<div class="planner__guide planner__guide--place"></div>
+			<div class="planner__guide planner__guide--time"></div>
+			{startingPlan.map((ship) => (
+				<button
+					type="button"
+					class:list={["ship", { "is-problem": inTrouble.has(ship.id) }]}
+					data-ship={ship.id}
+					style={`--at: ${ship.at}; --length: ${ship.length}; --from: ${ship.from}; --stay: ${ship.hours}; --gap: ${ship.gap}`}
+				>
+					<span class="ship__name">{ship.name}</span>
+					<span class="ship__time" data-time>{describeTime(ship)}</span>
+					<span class="ship__warning">Too close</span>
+					<span class="ship__posts" data-posts>{describePosts(ship)}</span>
+				</button>
+			))}
+		</div>
+	</div>
+
+	<p class="planner__help" id="planner-help">
+		Drag a ship, or select one and use the arrow keys. Left and right move it along the dock. Up and down change
+		its time.
+	</p>
+	<p class="sr-only" aria-live="polite" data-announce></p>
+</div>
+
+<script>
+	import {
+		describePosts,
+		describeStatus,
+		describeTime,
+		DOCK,
+		findProblems,
+		HOURS,
+		postRange,
+		startingPlan,
+		type Ship,
+	} from "../data/berth-plan";
+
+	const METRE_STEP = 5;
+	const planner = document.querySelector<HTMLElement>("#berth-planner")!;
+	const board = planner.querySelector<HTMLElement>(".planner__board")!;
+	const status = planner.querySelector<HTMLElement>(".planner__status")!;
+	const announcer = planner.querySelector<HTMLElement>("[data-announce]")!;
+	const postMarks = [...planner.querySelectorAll<HTMLElement>("[data-post]")];
+	const cards = new Map([...board.querySelectorAll<HTMLElement>("[data-ship]")].map((card) => [card.dataset.ship!, card]));
+
+	let ships = startingPlan.map((ship) => ({ ...ship }));
+	let drag: { ship: Ship; card: HTMLElement; x: number; y: number; at: number; from: number } | null = null;
+	let announceTimer = 0;
+
+	const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max);
+	const snap = (value: number, step: number) => Math.round(value / step) * step;
+
+	function draw() {
+		const inTrouble = new Set(findProblems(ships).flatMap((problem) => problem.ships.map(({ id }) => id)));
+		for (const ship of ships) {
+			const card = cards.get(ship.id)!;
+			card.style.setProperty("--at", String(ship.at));
+			card.style.setProperty("--from", String(ship.from));
+			card.classList.toggle("is-problem", inTrouble.has(ship.id));
+			card.querySelector("[data-time]")!.textContent = describeTime(ship);
+			card.querySelector("[data-posts]")!.textContent = describePosts(ship);
+		}
+		status.textContent = describeStatus(ships);
+		status.classList.toggle("is-problem", inTrouble.size > 0);
+	}
+
+	/** Lines the active ship up with the dock and the clock. */
+	function guide(ship: Ship | null) {
+		board.classList.toggle("is-guiding", ship !== null);
+		const [first, last] = ship ? postRange(ship) : [0, 0];
+		for (const mark of postMarks) {
+			const post = Number(mark.dataset.post);
+			mark.classList.toggle("is-used", ship !== null && post >= first && post <= last);
+		}
+		if (!ship) return;
+		board.style.setProperty("--guide-at", String(ship.at));
+		board.style.setProperty("--guide-length", String(ship.length));
+		board.style.setProperty("--guide-from", String(ship.from));
+		board.style.setProperty("--guide-stay", String(ship.hours));
+	}
+
+	function place(ship: Ship, at: number, from: number) {
+		ship.at = clamp(snap(at, METRE_STEP), DOCK - ship.length);
+		ship.from = clamp(Math.round(from), HOURS - ship.hours);
+		draw();
+		guide(ship);
+	}
+
+	function announce(ship: Ship) {
+		clearTimeout(announceTimer);
+		announceTimer = window.setTimeout(() => {
+			announcer.textContent = `${ship.name}. ${describePosts(ship)}. ${describeTime(ship)}. ${describeStatus(ships)}`;
+		}, 400);
+	}
+
+	function endDrag(keep: boolean) {
+		if (!drag) return;
+		const { ship, card, at, from } = drag;
+		drag = null;
+		card.classList.remove("is-held");
+		if (keep) announce(ship);
+		else place(ship, at, from);
+		guide(null);
+	}
+
+	const shipFrom = (target: EventTarget | null) => {
+		const card = target instanceof Element ? target.closest<HTMLElement>("[data-ship]") : null;
+		const ship = card && ships.find(({ id }) => id === card.dataset.ship);
+		return card && ship ? { card, ship } : null;
+	};
+
+	board.addEventListener("pointerdown", (event) => {
+		const found = shipFrom(event.target);
+		if (!found || drag || event.button !== 0) return;
+		const { card, ship } = found;
+		drag = { ship, card, x: event.pageX, y: event.pageY, at: ship.at, from: ship.from };
+		card.setPointerCapture(event.pointerId);
+		card.focus({ preventScroll: true });
+		card.classList.add("is-held");
+		guide(ship);
+	});
+
+	board.addEventListener("pointermove", (event) => {
+		if (!drag) return;
+		const { width, height } = board.getBoundingClientRect();
+		place(
+			drag.ship,
+			drag.at + ((event.pageX - drag.x) / width) * DOCK,
+			drag.from + ((event.pageY - drag.y) / height) * HOURS,
+		);
+	});
+
+	board.addEventListener("pointerup", () => endDrag(true));
+	board.addEventListener("pointercancel", () => endDrag(false));
+
+	board.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") return endDrag(false);
+		const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+		const found = shipFrom(event.target);
+		if (!step || !found || drag) return;
+		event.preventDefault();
+		const { ship } = found;
+		place(ship, ship.at + step[0] * METRE_STEP, ship.from + step[1]);
+		announce(ship);
+	});
+
+	board.addEventListener("focusin", ({ target }) => {
+		const found = shipFrom(target);
+		if (found?.card.matches(":focus-visible")) guide(found.ship);
+	});
+
+	board.addEventListener("focusout", () => {
+		if (!drag) guide(null);
+	});
+
+	planner.addEventListener("change", ({ target }) => {
+		if (target instanceof HTMLInputElement) planner.style.setProperty("--hour", `${target.value}px`);
+	});
+
+	planner.querySelector("[data-reset]")!.addEventListener("click", () => {
+		ships = startingPlan.map((ship) => ({ ...ship }));
+		draw();
+		announcer.textContent = `Plan reset. ${describeStatus(ships)}`;
+	});
+</script>

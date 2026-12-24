@@ -1,0 +1,175 @@
+---
+import { check, count, judge, rules, sample } from "../data/style-rules";
+
+const counts = count(check(sample));
+const lines = sample.split("\n").length;
+---
+
+<div class="checker" id="style-checker">
+	<div class="checker__edit">
+		<label class="checker__file" for="checker-code">card.scss</label>
+		<div class="checker__editor">
+			<ol class="checker__lines" aria-hidden="true">
+				{Array.from({ length: lines }, () => <li />)}
+			</ol>
+			<textarea
+				id="checker-code"
+				rows={lines}
+				wrap="off"
+				spellcheck="false"
+				autocapitalize="off"
+				autocomplete="off"
+				aria-describedby="checker-verdict"
+				set:text={sample}
+			/>
+		</div>
+		<div class="checker__actions">
+			<button class="button button--quiet" type="button" data-add="margin: 0 !important;">Add !important</button>
+			<button class="button button--quiet" type="button" data-add="border-color: tomato;">Add a fixed colour</button>
+			<button class="button button--quiet" type="button" data-reset>Reset</button>
+		</div>
+	</div>
+
+	<div class="checker__result">
+		<div class="checker__verdict">
+			<p id="checker-verdict" aria-live="polite">{judge(counts, counts).message}</p>
+			<button class="button" type="button" data-merge>Merge</button>
+		</div>
+
+		<table>
+			<thead>
+				<tr><th scope="col">Rule</th><th scope="col">Now</th><th scope="col">Limit</th></tr>
+			</thead>
+			<tbody>
+				{rules.map(({ id, name }) => (
+					<tr data-rule={id}>
+						<th scope="row">{name}</th>
+						<td data-now>{counts[id]}</td>
+						<td data-limit>{counts[id]}</td>
+					</tr>
+				))}
+			</tbody>
+		</table>
+
+		<ul class="checker__findings"></ul>
+	</div>
+
+	<template>
+		<li class="finding">
+			<button class="finding__line" type="button" data-jump></button>
+			<p><strong data-name></strong> <span data-why></span></p>
+			<button class="button button--quiet finding__fix" type="button" data-fix>Fix</button>
+		</li>
+	</template>
+</div>
+
+<script>
+	import { check, count, judge, rules, sample, type Counts, type Finding } from "../data/style-rules";
+
+	const checker = document.querySelector<HTMLElement>("#style-checker")!;
+	const find = <T extends HTMLElement>(selector: string, parent: ParentNode = checker) => parent.querySelector<T>(selector)!;
+	const editor = find<HTMLTextAreaElement>("textarea");
+	const gutter = find(".checker__lines");
+	const verdict = find("#checker-verdict");
+	const merge = find<HTMLButtonElement>("[data-merge]");
+	const list = find(".checker__findings");
+	const template = find<HTMLTemplateElement>("template");
+
+	let limits: Counts = count(check(sample));
+	let findings: Finding[] = [];
+
+	function say(message: string) {
+		// Unchanged text is left alone, so screen readers don't repeat it on every key press.
+		if (verdict.textContent !== message) verdict.textContent = message;
+	}
+
+	function draw() {
+		findings = check(editor.value);
+		const counts = count(findings);
+		const { blocked, message } = judge(counts, limits);
+
+		checker.classList.toggle("is-blocked", blocked);
+		merge.disabled = blocked;
+		say(message);
+
+		for (const { id } of rules) {
+			const row = find(`[data-rule="${id}"]`);
+			row.classList.toggle("is-over", counts[id] > limits[id]);
+			find("[data-now]", row).textContent = String(counts[id]);
+			find("[data-limit]", row).textContent = String(limits[id]);
+		}
+
+		const marked = new Set(findings.map(({ line }) => line));
+		const lines = editor.value.split("\n").length;
+		editor.rows = lines;
+		gutter.replaceChildren(
+			...Array.from({ length: lines }, (_, index) => {
+				const item = document.createElement("li");
+				item.classList.toggle("is-marked", marked.has(index + 1));
+				return item;
+			}),
+		);
+
+		list.replaceChildren(
+			...findings.map((finding, index) => {
+				const item = template.content.cloneNode(true) as DocumentFragment;
+				const rule = rules.find(({ id }) => id === finding.rule)!;
+				const jump = find<HTMLButtonElement>("[data-jump]", item);
+				const fix = find<HTMLButtonElement>("[data-fix]", item);
+				jump.textContent = `Line ${finding.line}`;
+				jump.dataset.jump = String(index);
+				find("[data-name]", item).textContent = `${rule.name}.`;
+				find("[data-why]", item).textContent = rule.why;
+				fix.dataset.fix = String(index);
+				fix.setAttribute("aria-label", `Fix line ${finding.line}, ${rule.name}`);
+				if (finding.fix === undefined) fix.remove();
+				return item;
+			}),
+		);
+	}
+
+	function addLine(declaration: string) {
+		const open = editor.value.indexOf("{");
+		if (open < 0) editor.value += `.card {\n  ${declaration}\n}\n`;
+		else editor.setRangeText(`\n  ${declaration}`, open + 1, open + 1);
+		draw();
+	}
+
+	function mergeChange() {
+		const counts = count(findings);
+		const before = Object.values(limits).reduce((total, limit) => total + limit, 0);
+		const after = Object.values(counts).reduce((total, limit) => total + limit, 0);
+		limits = counts;
+		draw();
+		say(after < before ? "Merged. The limits dropped, and they can't go back up." : "Merged. The limits stay the same.");
+	}
+
+	editor.addEventListener("input", draw);
+
+	checker.addEventListener("click", ({ target }) => {
+		const button = target instanceof Element ? target.closest<HTMLButtonElement>("button") : null;
+		if (!button) return;
+		const { add, jump, fix } = button.dataset;
+		if (add) addLine(add);
+		else if (jump) {
+			const { start, end } = findings[Number(jump)];
+			editor.focus();
+			editor.setSelectionRange(start, end);
+		} else if (fix) {
+			const index = Number(fix);
+			const finding = findings[index];
+			editor.setRangeText(finding.fix!, finding.start, finding.end);
+			draw();
+			// The list was rebuilt, so keep the keyboard where it was.
+			const buttons = list.querySelectorAll<HTMLButtonElement>("[data-fix]");
+			(buttons[Math.min(index, buttons.length - 1)] ?? merge).focus();
+		} else if (button === merge) mergeChange();
+		else if ("reset" in button.dataset) {
+			editor.value = sample;
+			limits = count(check(sample));
+			draw();
+		}
+	});
+
+	draw();
+</script>
