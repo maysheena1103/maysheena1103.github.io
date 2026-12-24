@@ -1,0 +1,61 @@
+---
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/newsreader";
+import "@fontsource-variable/gabarito";
+import "../styles/global.scss";
+import { site } from "../data/site";
+
+interface Props {
+	title: string;
+	description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<script is:inline>
+			// Apply saved theme settings before the first paint.
+			try {
+				const saved = JSON.parse(localStorage.getItem("theme-lab") || "{}");
+				const root = document.documentElement;
+				if (saved.theme) root.dataset.theme = saved.theme;
+				if (saved.hue) root.style.setProperty("--hue", saved.hue);
+				if (saved.radius) root.style.setProperty("--radius", saved.radius + "px");
+				if (saved.density) root.style.setProperty("--density", saved.density);
+				if (saved.scheme) root.dataset.scheme = saved.scheme;
+			} catch {}
+		</script>
+	</head>
+	<body>
+		<a class="skip" href="#main">Skip to content</a>
+		<header class="site-header">
+			<div class="wrap site-header__row">
+				<a class="site-header__name" href="/">{site.name}</a>
+				<nav aria-label="Main">
+					<a href="/#about">About</a>
+					<a href="/#work">Stories</a>
+					<a href="/#demo">Demos</a>
+					<a href="/#experience">Experience</a>
+					<a href="/#sites">Earlier sites</a>
+					<a href="/#toolkit">Toolkit</a>
+					<a href="/#contact">Contact</a>
+				</nav>
+			</div>
+		</header>
+		<main id="main"><slot /></main>
+		<footer class="site-footer">
+			<div class="wrap">
+				<p>Built with Astro and SCSS. No tracking, no cookies.</p>
+			</div>
+		</footer>
+	</body>
+</html>
