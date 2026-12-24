@@ -1,0 +1,257 @@
+// Everything on the plan is placed from custom properties: metres along the dock, hours down the page.
+.planner {
+	--hour: 6px;
+	--times: 2.75rem;
+	--faint: color-mix(in oklab, var(--line) 35%, transparent);
+
+	margin-top: var(--space-3);
+}
+
+.planner__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	align-items: end;
+	margin-bottom: var(--space-2);
+
+	> .button {
+		flex: none;
+	}
+}
+
+// Room for two lines, so the plan below stays still while the message changes.
+.planner__status {
+	flex: 1 1 20rem;
+	align-self: end;
+	min-height: 3.2em;
+	font-weight: 600;
+
+	&.is-problem {
+		color: var(--alert);
+	}
+}
+
+.planner__zoom {
+	flex: 0 1 15rem;
+}
+
+.planner__scene {
+	display: grid;
+	grid-template-columns: var(--times) minmax(0, 1fr);
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--bg);
+}
+
+.planner__dock {
+	position: relative;
+	grid-column: 2;
+	height: 2.75rem;
+	margin-inline: 0.75rem;
+}
+
+.planner__post {
+	position: absolute;
+	bottom: 0;
+	left: calc(var(--post) * 100%);
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	align-items: center;
+	justify-content: end;
+	width: 0;
+	color: var(--muted);
+	font-size: 0.8125rem;
+	line-height: 1;
+
+	&::after {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50% 50% 0 0;
+		background: var(--line);
+		content: "";
+	}
+
+	&.is-used::after {
+		height: 1rem;
+		background: var(--accent);
+	}
+}
+
+.planner__times {
+	color: var(--muted);
+	font-size: 0.8125rem;
+	line-height: 1;
+
+	div {
+		display: grid;
+		grid-template-rows: repeat(4, 1fr);
+		justify-items: center;
+		height: calc(var(--hour) * 24);
+		padding-top: 0.25rem;
+	}
+
+	strong {
+		color: var(--ink);
+	}
+}
+
+.planner__board {
+	position: relative;
+	height: calc(var(--hour) * var(--hours));
+	margin-inline: 0.75rem;
+	border-top: 3px solid var(--ink);
+	background:
+		repeating-linear-gradient(var(--line) 0 1px, transparent 1px calc(var(--hour) * 24)),
+		repeating-linear-gradient(var(--faint) 0 1px, transparent 1px calc(var(--hour) * 6));
+}
+
+.planner__guide {
+	position: absolute;
+	display: none;
+	background: color-mix(in oklab, var(--accent) 14%, transparent);
+
+	.is-guiding > & {
+		display: block;
+	}
+}
+
+.planner__guide--place {
+	inset-block: 0;
+	left: calc(var(--guide-at) / var(--dock) * 100%);
+	width: calc(var(--guide-length) / var(--dock) * 100%);
+}
+
+.planner__guide--time {
+	inset-inline: -0.75rem;
+	top: calc(var(--guide-from) * var(--hour));
+	height: calc(var(--guide-stay) * var(--hour));
+}
+
+.ship {
+	--fill: var(--accent);
+	--text: var(--on-accent);
+
+	container-type: size;
+	position: absolute;
+	isolation: isolate; // Keeps the safety zone above the board but below the card's text.
+	top: calc(var(--from) * var(--hour));
+	left: calc(var(--at) / var(--dock) * 100%);
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	align-items: start;
+	width: calc(var(--length) / var(--dock) * 100%);
+	height: calc(var(--stay) * var(--hour));
+	padding: 0.5rem;
+	border: 0;
+	border-radius: var(--radius);
+	background: var(--fill);
+	color: var(--text);
+	font: 500 0.875rem / 1.2 var(--font-body);
+	text-align: start;
+	cursor: grab;
+	user-select: none;
+	touch-action: none;
+	transition: top 0.15s, left 0.15s, height 0.15s;
+
+	// The clear water each side, shown for every ship while one is moving.
+	&::before {
+		position: absolute;
+		inset: 0 calc(var(--gap) / var(--length) * -100%);
+		z-index: -1;
+		border: 1px dashed var(--fill);
+		border-radius: var(--radius);
+		background: repeating-linear-gradient(135deg, var(--fill) 0 1px, transparent 1px 6px);
+		opacity: 0;
+		content: "";
+	}
+
+	.is-guiding > &::before {
+		opacity: 0.75;
+	}
+
+	&:focus-visible {
+		z-index: 1;
+		outline: 3px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	&.is-problem {
+		--fill: var(--alert);
+		--text: var(--on-alert);
+	}
+
+	&.is-held {
+		z-index: 2;
+		cursor: grabbing;
+		transition: none;
+	}
+}
+
+.ship__name {
+	font-weight: 700;
+}
+
+.ship__warning {
+	display: none;
+
+	.is-problem > & {
+		display: block;
+		padding: 0.1em 0.4em;
+		border-radius: calc(var(--radius) / 2);
+		background: var(--text);
+		color: var(--fill);
+		font-weight: 700;
+	}
+}
+
+.ship__posts {
+	position: absolute;
+	inset: auto 0.5rem 0.5rem;
+	visibility: hidden;
+
+	.is-guiding & {
+		visibility: visible;
+	}
+}
+
+// Small cards show less, but screen readers still get all of it.
+@mixin visually-hidden {
+	position: absolute;
+	inset: auto;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@container (width < 6.5rem) or (height < 6.5rem) {
+	.ship__time {
+		@include visually-hidden;
+	}
+}
+
+@container (width < 6.5rem) and (height < 6rem) {
+	.ship__posts {
+		@include visually-hidden;
+	}
+}
+
+@container (width < 4.5rem) {
+	.ship__name,
+	.ship__warning,
+	.ship__posts {
+		font-size: 0.75rem;
+	}
+}
+
+.planner__help {
+	margin-top: var(--space-2);
+	color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ship {
+		transition: none;
+	}
+}

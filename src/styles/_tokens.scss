@@ -1,0 +1,76 @@
+// One hue drives every colour, and --chroma scales how strong it is. Lightness is fixed per role, so contrast holds as the hue moves.
+// Scoped to [data-theme] as well, so each theme swatch can preview its own colours.
+:root,
+[data-theme] {
+	--chroma: 1;
+	--font-display: "Bricolage Grotesque Variable", sans-serif;
+
+	--bg: light-dark(oklch(98.5% calc(0.006 * var(--chroma)) var(--hue)), oklch(18% calc(0.02 * var(--chroma)) var(--hue)));
+	--tint: light-dark(oklch(94% calc(0.025 * var(--chroma)) var(--hue)), oklch(23% calc(0.03 * var(--chroma)) var(--hue)));
+	--ink: light-dark(oklch(24% calc(0.04 * var(--chroma)) var(--hue)), oklch(94% calc(0.015 * var(--chroma)) var(--hue)));
+	--muted: light-dark(oklch(43% calc(0.04 * var(--chroma)) var(--hue)), oklch(77% calc(0.03 * var(--chroma)) var(--hue)));
+	--line: light-dark(oklch(58% calc(0.04 * var(--chroma)) var(--hue)), oklch(56% calc(0.04 * var(--chroma)) var(--hue)));
+	--accent: light-dark(oklch(42% calc(0.11 * var(--chroma)) var(--hue)), oklch(82% calc(0.11 * var(--chroma)) var(--hue)));
+	--on-accent: light-dark(oklch(98% calc(0.01 * var(--chroma)) var(--hue)), oklch(20% calc(0.03 * var(--chroma)) var(--hue)));
+
+	// A warning looks the same in every theme.
+	--alert: light-dark(oklch(47% 0.18 27), oklch(80% 0.12 27));
+	--on-alert: light-dark(oklch(98% 0.01 27), oklch(20% 0.04 27));
+
+	// The hero keeps its colour in light and dark.
+	--deep: oklch(35% calc(0.09 * var(--chroma)) var(--hue));
+	--on-deep: oklch(96% calc(0.025 * var(--chroma)) var(--hue));
+}
+
+:root {
+	--hue: 155;
+	--radius: 6px;
+	--density: 1;
+
+	--space-1: calc(0.5rem * var(--density));
+	--space-2: calc(1rem * var(--density));
+	--space-3: calc(1.5rem * var(--density));
+	--space-4: calc(2.5rem * var(--density));
+	--space-5: calc(5rem * var(--density));
+
+	--font-body: "Hanken Grotesk Variable", sans-serif;
+
+	color-scheme: light dark;
+
+	&[data-scheme="light"] {
+		color-scheme: light;
+	}
+
+	&[data-scheme="dark"] {
+		color-scheme: dark;
+	}
+}
+
+//#region THEMES SECTION
+// Hue and radius come from data/themes.ts. Only what makes a theme different goes here.
+[data-theme="marigold"] {
+	--deep: oklch(84% 0.16 var(--hue));
+	--on-deep: oklch(24% 0.05 var(--hue));
+}
+
+[data-theme="harbour"] {
+	--font-display: "Hanken Grotesk Variable", sans-serif;
+}
+
+[data-theme="plum"] {
+	--font-display: "Gabarito Variable", sans-serif;
+}
+
+[data-theme="brick"] {
+	--deep: oklch(43% 0.13 var(--hue));
+	--font-display: "Newsreader Variable", serif;
+}
+
+[data-theme="newsprint"] {
+	--chroma: 0.3;
+	--deep: oklch(93% 0.012 var(--hue));
+	--on-deep: oklch(22% 0.01 var(--hue));
+	--font-display: "Newsreader Variable", serif;
+	--font-body: "Newsreader Variable", serif;
+}
+//#endregion

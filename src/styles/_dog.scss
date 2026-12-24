@@ -1,0 +1,40 @@
+.dog {
+	display: block;
+	width: 100%;
+	max-width: 22rem;
+	height: auto;
+	overflow: visible;
+}
+
+.dog__rug {
+	fill: color-mix(in oklab, var(--accent) 35%, var(--tint));
+}
+
+.dog__ear {
+	transform-box: fill-box;
+	transform-origin: 30% 100%;
+}
+
+.dog__ear--far {
+	transform-origin: 100% 60%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.dog:hover .dog__ear {
+		animation: ear-flick 0.5s ease-in-out;
+	}
+
+	.dog:hover .dog__ear--far {
+		animation-delay: 0.12s;
+	}
+}
+
+@keyframes ear-flick {
+	30% {
+		rotate: -7deg;
+	}
+
+	65% {
+		rotate: 4deg;
+	}
+}

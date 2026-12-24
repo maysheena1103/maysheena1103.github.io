@@ -1,0 +1,169 @@
+.checker {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-3) var(--space-4);
+	align-items: start;
+	margin-top: var(--space-3);
+
+	@media (width < 48rem) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.checker__file {
+	display: block;
+	margin-bottom: var(--space-1);
+	font-weight: 600;
+}
+
+// The line numbers and the text share one font and line height, so they stay level.
+.checker__editor {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--tint);
+	font: 400 0.9375rem / 1.6 ui-monospace, monospace;
+
+	&:focus-within {
+		outline: 3px solid var(--ink);
+		outline-offset: 2px;
+	}
+
+	textarea {
+		display: block;
+		width: 100%;
+		padding: 0.75rem;
+		overflow: auto hidden;
+		border: 0;
+		outline: 0;
+		background: transparent;
+		color: inherit;
+		font: inherit;
+		tab-size: 2;
+		resize: none;
+	}
+
+	// iOS zooms the page into any field with text under 16px.
+	@media (pointer: coarse) {
+		font-size: 1rem;
+	}
+}
+
+.checker__lines {
+	margin: 0;
+	padding: 0.75rem 0;
+	color: var(--muted);
+	list-style: none;
+	counter-reset: line;
+	text-align: end;
+	user-select: none;
+
+	li {
+		padding-inline: 0.75rem 0.5rem;
+		border-right: 3px solid transparent;
+		counter-increment: line;
+
+		&::before {
+			content: counter(line);
+		}
+
+		&.is-marked {
+			border-color: var(--alert);
+			color: var(--alert);
+			font-weight: 700;
+		}
+	}
+}
+
+.checker__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	margin-top: var(--space-2);
+}
+
+.checker__verdict {
+	display: flex;
+	gap: var(--space-2);
+	align-items: center;
+	justify-content: space-between;
+	min-height: 3.5rem;
+	font-size: 1.1875rem;
+	font-weight: 600;
+	line-height: 1.4;
+
+	.is-blocked & p {
+		color: var(--alert);
+	}
+}
+
+.checker__result table {
+	width: 100%;
+	margin-top: var(--space-2);
+	border-collapse: collapse;
+
+	th,
+	td {
+		padding: 0.375rem 0.5rem;
+		border-bottom: 1px solid var(--line);
+		text-align: end;
+		font-variant-numeric: tabular-nums;
+
+		&:first-child {
+			text-align: start;
+		}
+	}
+
+	thead th {
+		color: var(--muted);
+		font-weight: 500;
+	}
+
+	tbody th {
+		font-weight: 500;
+	}
+
+	.is-over {
+		background: var(--alert);
+		color: var(--on-alert);
+
+		> * {
+			font-weight: 700;
+		}
+	}
+}
+
+.checker__findings {
+	margin: var(--space-2) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.finding {
+	display: grid;
+	grid-template-columns: 4rem minmax(0, 1fr) auto;
+	gap: 0 var(--space-1);
+	align-items: start;
+	padding-block: 0.5rem;
+	font-size: 0.9375rem;
+	line-height: 1.5;
+}
+
+.finding__line {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	text-align: start;
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	cursor: pointer;
+}
+
+.finding .finding__fix {
+	padding: 0.125rem 0.75rem;
+	font-size: 0.9375rem;
+}
