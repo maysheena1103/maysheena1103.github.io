@@ -5,6 +5,7 @@ import "@fontsource-variable/newsreader";
 import "@fontsource-variable/gabarito";
 import "../styles/global.scss";
 import { link, site } from "../data/site";
+import { defaultTheme } from "../data/themes";
 
 interface Props {
 	title: string;
@@ -15,7 +16,11 @@ const { title, description } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html
+	lang="en"
+	data-theme={defaultTheme.id}
+	style={`--hue: ${defaultTheme.hue}; --radius: ${defaultTheme.radius}px`}
+>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -43,7 +48,7 @@ const { title, description } = Astro.props;
 				<nav aria-label="Main">
 					<a href={link("#about")}>About</a>
 					<a href={link("#work")}>Stories</a>
-					<a href={link("#demo")}>Demos</a>
+					<a href={link("demos/")}>Demos</a>
 					<a href={link("#experience")}>Experience</a>
 					<a href={link("#sites")}>Earlier sites</a>
 					<a href={link("#toolkit")}>Toolkit</a>
