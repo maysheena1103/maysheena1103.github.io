@@ -1,0 +1,230 @@
+---
+import { Image } from "astro:assets";
+import Base from "../layouts/Base.astro";
+import BerthPlanner from "../components/BerthPlanner.astro";
+import Dog from "../components/Dog.astro";
+import StyleChecker from "../components/StyleChecker.astro";
+import ThemeLab from "../components/ThemeLab.astro";
+import Todo from "../components/Todo.astro";
+import { getCollection } from "astro:content";
+import { categoryIds, categoryNames } from "../data/categories";
+import { siteGroups } from "../data/client-sites";
+import { site } from "../data/site";
+
+const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Base
+	title={`${site.name}, ${site.role.toLowerCase()}`}
+	description="Front-end engineer in Vancouver working on design systems, Angular and large-scale SCSS."
+>
+	<section class="hero">
+		<div class="wrap">
+			<h1>I make large stylesheets safe to change.</h1>
+			<p class="hero__intro">
+				I'm {site.name}, a front-end engineer in {site.location}. I work on design systems, Angular and
+				SCSS in applications that are too big to rewrite and too important to break.
+			</p>
+			<ThemeLab />
+		</div>
+	</section>
+
+	<section class="section section--tint" id="about">
+		<div class="wrap split about">
+			<h2>About</h2>
+			<Dog />
+			<div class="about__text">
+				<p>
+					I started out in Taiwan, turning design files into HTML and Sass by hand for shops, clinics and
+					small companies. Now I spend most of my time on the rules behind the interface: the tokens,
+					conventions and checks that let a team change a big codebase without surprises.
+				</p>
+				<p>
+					In between, I moved to Canada, studied English full time, and came back to front-end work in 2021.
+				</p>
+				<p>I speak English and Mandarin.</p>
+				<p>
+					The dog is Kaide, and she loves eggs. It doesn't matter where you are: crack a shell, and a second
+					later she's right beside you.
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" id="work">
+		<div class="wrap">
+			<h2>Short stories from my work</h2>
+
+			<fieldset class="filter">
+				<legend>Show</legend>
+				<label><input type="radio" name="category" value="all" checked /><span>All</span></label>
+				{categoryIds.map((id) => (
+					<label><input type="radio" name="category" value={id} /><span>{categoryNames[id]}</span></label>
+				))}
+			</fieldset>
+
+			<ul class="stories">
+				{stories.map(({ id, data }) => (
+					<li class="story" data-categories={data.categories.join(" ")}>
+						<h3><a href={`/work/${id}/`}>{data.title}</a></h3>
+						<div>
+							<p>{data.summary}</p>
+							<p class="meta">{data.categories.map((c) => categoryNames[c]).join(", ")}</p>
+						</div>
+					</li>
+				))}
+			</ul>
+		</div>
+	</section>
+
+	<section class="section section--tint" id="demo">
+		<div class="wrap">
+			<h2>Try it: plan a dock</h2>
+			<p class="lead">
+				Ports decide where each ship stops, and for how long. At work I've built the interface and drag
+				feedback for a planner that does this. Here is a small version, written from scratch for this site
+				with a made-up port. Two ships start too close together. Can you fix it?
+			</p>
+			<BerthPlanner />
+		</div>
+	</section>
+
+	<section class="section" id="checker">
+		<div class="wrap">
+			<h2>Try it: get past the style check</h2>
+			<p class="lead">
+				You can't fix every old style in a big app at once. So the checker I wrote for my team lets old
+				problems stay, and blocks new ones. Fix something and its limit drops for good. This is a small
+				version: add a problem, or fix one, and watch the limits.
+			</p>
+			<StyleChecker />
+		</div>
+	</section>
+
+	<section class="section section--tint" id="experience">
+		<div class="wrap split">
+			<h2>Experience</h2>
+			<ol class="jobs">
+				<li>
+					<h3>Front End Software Developer</h3>
+					<p class="meta">Wärtsilä Voyage (formerly PortLink), Vancouver. April 2021 to now</p>
+					<p>
+						I own the interface architecture of an Angular platform that ports on several continents use to
+						plan and schedule ships.
+					</p>
+					<ul>
+						<li>
+							Drove a 2,300-file production client from Angular 11 to 20 with my team, and owned the
+							interface and Kendo theme work across more than 40 screens.
+						</li>
+						<li>
+							Planned and finished a 12-phase styling cleanup, now protected by an automated check that
+							fails on any new style problem.
+						</li>
+						<li>
+							Built planning screens full of live data: a drag-and-drop berth scheduler, dispatch boards,
+							maps and tide charts.
+						</li>
+						<li>Made AI-assisted tools the team uses, including a check that says if a ticket is ready.</li>
+					</ul>
+				</li>
+				<li>
+					<h3>Freelance web designer</h3>
+					<p class="meta">Taiwan. 2014 to 2015</p>
+					<p>
+						Built responsive sites for small businesses, from company pages to online shops, with Sass, the
+						Susy grid and PHP.
+					</p>
+				</li>
+				<li>
+					<h3>Web design assistant</h3>
+					<p class="meta">Cheng Lan Creative Design, Kaohsiung. October 2013 to July 2014</p>
+					<p>Built and maintained the company's own site and its clients' sites, including shopping carts.</p>
+				</li>
+				<li>
+					<h3>Bachelor of Business Administration</h3>
+					<p class="meta">Cheng Shiu University, Kaohsiung. 2014</p>
+				</li>
+			</ol>
+		</div>
+	</section>
+
+	<section class="section" id="sites">
+		<div class="wrap">
+			<h2>Earlier sites</h2>
+			<p class="lead">
+				From 2013 to 2015, at my first job and then as a freelancer. I took the design and built the pages.
+				Several are no longer online.
+			</p>
+			{siteGroups.map((group) => (
+				<div class="split sites">
+					<h3>{group.title}</h3>
+					<ul>
+						{group.sites.map((item) => (
+							<li>
+								{item.image && (
+									<Image
+										class="sites__image"
+										src={item.image}
+										alt={`${item.name}: screenshot of the site`}
+										widths={[360, 720, 1080]}
+										sizes="(width < 48rem) 90vw, 22rem"
+									/>
+								)}
+								<h4>{item.url ? <a href={item.url}>{item.name}</a> : item.name}</h4>
+								<p>{item.built}</p>
+								<p class="meta">{item.tools}</p>
+							</li>
+						))}
+					</ul>
+				</div>
+			))}
+		</div>
+	</section>
+
+	<section class="section section--tint" id="toolkit">
+		<div class="wrap split">
+			<h2>Toolkit</h2>
+			<dl class="skills">
+				<div>
+					<dt>Frameworks and languages</dt>
+					<dd>Angular 11 to 21, TypeScript, RxJS, web components, JavaScript, HTML</dd>
+				</div>
+				<div>
+					<dt>Styling</dt>
+					<dd>SCSS architecture, Sass modules, CSS custom properties, runtime themes, SVG icon systems, print styles</dd>
+				</div>
+				<div>
+					<dt>Interface libraries</dt>
+					<dd>Kendo UI for Angular, Bryntum Scheduler, Leaflet, MapLibre, amCharts</dd>
+				</div>
+				<div>
+					<dt>Build and checks</dt>
+					<dd>Nx, esbuild, GitHub Actions, Stylelint, custom checkers in Node.js and Python</dd>
+				</div>
+				<div>
+					<dt>AI-assisted development</dt>
+					<dd>Claude Code agents, skills and hooks, GitHub Copilot instructions</dd>
+				</div>
+				<div>
+					<dt>From earlier projects</dt>
+					<dd>PHP, jQuery, Bootstrap, Susy, Photoshop, Illustrator, Affinity Designer, Sketch</dd>
+				</div>
+			</dl>
+		</div>
+	</section>
+
+	<section class="section" id="contact">
+		<div class="wrap contact">
+			<h2>Get in touch</h2>
+			<ul>
+				<li>
+					{site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <Todo>Personal email</Todo>}
+				</li>
+				<li><a href={site.linkedin}>LinkedIn</a></li>
+				<li><a href={site.github}>GitHub</a></li>
+				<li>{site.resume ? <a href={site.resume}>Résumé (PDF)</a> : <Todo>Résumé PDF</Todo>}</li>
+			</ul>
+		</div>
+	</section>
+</Base>
