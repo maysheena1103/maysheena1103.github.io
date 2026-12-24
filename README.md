@@ -2,7 +2,7 @@
 
 Astro and SCSS. Needs the Node version in `.nvmrc` (`nvm use`).
 
-- `npm run dev`: local site at http://localhost:4321
+- `npm run dev`: local site at http://localhost:4321/sheenaPortfolio/
 - `npm run build`: type check, then build to `dist/`
 - `npm run resume`: rebuild `public/resume.pdf` from `resume/resume.md` (uses Google Chrome)
 - `npm run todo`: list the text placeholders still to fill in
@@ -14,12 +14,18 @@ Astro and SCSS. Needs the Node version in `.nvmrc` (`nvm use`).
 - `src/content/stories/*.md`: one file per story. `order` sets its place, `categories` its filters
 - `src/data/client-sites.ts`: the client sites, by group (screenshots in `src/assets/clients/`)
 - `src/data/categories.ts`: categories (also listed in the filter rule in `global.scss`)
-- `src/data/themes.ts`: theme names, hues and radii; their colours and fonts are in `_tokens.scss`
+- `src/data/themes.ts`: theme names, hues and radii. The first one is the default; their colours and fonts are in `_tokens.scss`
 - `src/components/ThemeLab.astro`: the live theme panel
-- `src/components/BerthPlanner.astro`: the berth planner demo. Its ships and rules are in `src/data/berth-plan.ts`, its styles in `src/styles/_planner.scss`
+- `src/pages/demos.astro`: the page with all the demos. `index.astro` shows two of them
+- `src/data/demos.ts`: the title and intro of each demo. Each one also has a component, a file of rules in `src/data/` and a stylesheet:
+  - tide: `TideWindow.astro`, `tide.ts`, `_tide.scss`
+  - dock: `BerthPlanner.astro`, `berth-plan.ts`, `_planner.scss`
+  - mooring (canvas): `MooringPlan.astro`, `mooring.ts`, `_mooring.scss`
+  - rewriter: `CodeRewriter.astro`, `rewrite.ts`, `_rewriter.scss`
+  - style checker: `StyleChecker.astro`, `style-rules.ts`, `_checker.scss`
 - `src/components/Dog.astro`: the dog drawing in About, with its styles in `src/styles/_dog.scss`
-- `src/components/StyleChecker.astro`: the style checker demo. Its rules are in `src/data/style-rules.ts`, its styles in `src/styles/_checker.scss`
-- `src/styles/_tokens.scss`: colours, spacing and fonts
+- `src/styles/_tokens.scss`: colours, spacing, fonts and each theme's background pattern (drawings in `src/assets/patterns/`), and the Chinese name on its seal
+- `src/components/Seal.astro`: the small red seal beside each heading
 
 ## Publishing
 
