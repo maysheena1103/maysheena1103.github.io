@@ -1,0 +1,25 @@
+---
+import DemoSection from "../components/DemoSection.astro";
+import { demoIds, demos } from "../data/demos";
+import { site } from "../data/site";
+import Base from "../layouts/Base.astro";
+---
+
+<Base
+	title={`Demos | ${site.name}`}
+	description="Five small demos to try: tides, a dock planner, a mooring plan, a code rewriter and a style checker."
+>
+	<header class="case__header patterned">
+		<div class="wrap">
+			<h1>Try my work</h1>
+			<p>
+				Small versions of things I've built at work, written from scratch with made-up data. Three bring a ship into
+				port, and two change old code without breaking it.
+			</p>
+			<nav class="demo-links" aria-label="Demos">
+				{demoIds.map((id) => <a href={`#${id}`}>{demos[id].title}</a>)}
+			</nav>
+		</div>
+	</header>
+	{demoIds.map((id, index) => <DemoSection id={id} tint={index % 2 === 1} />)}
+</Base>

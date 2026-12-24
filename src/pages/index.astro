@@ -1,9 +1,9 @@
 ---
 import { Image } from "astro:assets";
 import Base from "../layouts/Base.astro";
-import BerthPlanner from "../components/BerthPlanner.astro";
+import DemoSection from "../components/DemoSection.astro";
 import Dog from "../components/Dog.astro";
-import StyleChecker from "../components/StyleChecker.astro";
+import Seal from "../components/Seal.astro";
 import ThemeLab from "../components/ThemeLab.astro";
 import Todo from "../components/Todo.astro";
 import { getCollection } from "astro:content";
@@ -18,20 +18,27 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 	title={`${site.name}, ${site.role.toLowerCase()}`}
 	description="Front-end engineer in Vancouver working on design systems, Angular and large-scale SCSS."
 >
-	<section class="hero">
+	<section class="hero patterned">
 		<div class="wrap">
 			<h1>I make large stylesheets safe to change.</h1>
 			<p class="hero__intro">
 				I'm {site.name}, a front-end engineer in {site.location}. I work on design systems, Angular and
 				SCSS in applications that are too big to rewrite and too important to break.
 			</p>
+			<figure class="couplet">
+				<blockquote lang="zh-Hant">
+					<p>工欲善其事</p>
+					<p>必先利其器</p>
+				</blockquote>
+				<figcaption>“To do good work, first sharpen your tools.” <cite>Confucius</cite></figcaption>
+			</figure>
 			<ThemeLab />
 		</div>
 	</section>
 
 	<section class="section section--tint" id="about">
 		<div class="wrap split about">
-			<h2>About</h2>
+			<h2>About<Seal>自述</Seal></h2>
 			<Dog />
 			<div class="about__text">
 				<p>
@@ -53,7 +60,7 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 
 	<section class="section" id="work">
 		<div class="wrap">
-			<h2>Short stories from my work</h2>
+			<h2>Short stories from my work<Seal>故事</Seal></h2>
 
 			<fieldset class="filter">
 				<legend>Show</legend>
@@ -77,33 +84,14 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 		</div>
 	</section>
 
-	<section class="section section--tint" id="demo">
-		<div class="wrap">
-			<h2>Try it: plan a dock</h2>
-			<p class="lead">
-				Ports decide where each ship stops, and for how long. At work I've built the interface and drag
-				feedback for a planner that does this. Here is a small version, written from scratch for this site
-				with a made-up port. Two ships start too close together. Can you fix it?
-			</p>
-			<BerthPlanner />
-		</div>
-	</section>
-
-	<section class="section" id="checker">
-		<div class="wrap">
-			<h2>Try it: get past the style check</h2>
-			<p class="lead">
-				You can't fix every old style in a big app at once. So the checker I wrote for my team lets old
-				problems stay, and blocks new ones. Fix something and its limit drops for good. This is a small
-				version: add a problem, or fix one, and watch the limits.
-			</p>
-			<StyleChecker />
-		</div>
-	</section>
+	<DemoSection id="mooring" tint />
+	<DemoSection id="rewriter">
+		<p class="more"><a class="button" href={link("demos/")}>See all five demos</a></p>
+	</DemoSection>
 
 	<section class="section section--tint" id="experience">
 		<div class="wrap split">
-			<h2>Experience</h2>
+			<h2>Experience<Seal>經歷</Seal></h2>
 			<ol class="jobs">
 				<li>
 					<h3>Front End Software Developer</h3>
@@ -151,7 +139,7 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 
 	<section class="section" id="sites">
 		<div class="wrap">
-			<h2>Earlier sites</h2>
+			<h2>Earlier sites<Seal>舊作</Seal></h2>
 			<p class="lead">
 				From 2013 to 2015, at my first job and then as a freelancer. I took the design and built the pages.
 				Several are no longer online.
@@ -184,7 +172,7 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 
 	<section class="section section--tint" id="toolkit">
 		<div class="wrap split">
-			<h2>Toolkit</h2>
+			<h2>Toolkit<Seal>工具</Seal></h2>
 			<dl class="skills">
 				<div>
 					<dt>Frameworks and languages</dt>
@@ -214,9 +202,9 @@ const stories = (await getCollection("stories")).sort((a, b) => a.data.order - b
 		</div>
 	</section>
 
-	<section class="section" id="contact">
+	<section class="section section--deep patterned" id="contact">
 		<div class="wrap contact">
-			<h2>Get in touch</h2>
+			<h2>Get in touch<Seal>聯絡</Seal></h2>
 			<ul>
 				<li>
 					{site.email ? <a href={`mailto:${site.email}`}>{site.email}</a> : <Todo>Personal email</Todo>}
