@@ -23,7 +23,7 @@
 	overflow: hidden;
 	border: 1px solid var(--line);
 	border-radius: var(--radius);
-	background: var(--tint);
+	background: var(--bg);
 	font: 400 0.9375rem / 1.6 ui-monospace, monospace;
 
 	&:focus-within {

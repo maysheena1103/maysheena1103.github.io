@@ -1,9 +1,15 @@
 @use "tokens";
 @use "planner";
+@use "mooring";
+@use "rewriter";
+@use "tide";
 @use "checker";
 @use "dog";
 
 $narrow: 48rem;
+
+// Brush-style Chinese faces that ship with macOS and Windows, so there is no font to download.
+$brush: "Kaiti TC", "BiauKai", "DFKai-SB", "KaiTi", "Noto Serif TC", serif;
 
 *,
 *::before,
@@ -188,14 +194,147 @@ pre {
 }
 //#endregion
 
+//#region PATTERN SECTION
+.patterned {
+	position: relative;
+	isolation: isolate;
+
+	// Full strength on the right, where there is space, and gone behind the text on the left.
+	&::before {
+		--fade: linear-gradient(to right, transparent 40%, #000 75%);
+
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: var(--pattern-ink);
+		mask:
+			var(--fade),
+			var(--pattern) right top / calc(var(--pattern-width) * var(--density)) auto var(--pattern-repeat);
+		mask-composite: intersect;
+
+		// Text fills the width on phones, so the pattern stays faint behind all of it.
+		@media (width < $narrow) {
+			--fade: linear-gradient(#0005, #0005);
+		}
+	}
+}
+
+// A key-fret border where a coloured band meets the page.
+.hero,
+.case__header,
+.section--deep {
+	&::after {
+		content: "";
+		position: absolute;
+		inset: auto 0 0;
+		height: 1rem;
+		background: var(--pattern-ink);
+		mask: url("../assets/patterns/fret.svg") center / auto 100% repeat-x;
+	}
+}
+
+.section--deep::after {
+	inset: 0 0 auto;
+}
+
+@mixin seal {
+	border-radius: 0.2em;
+	background: var(--seal-paste);
+	color: var(--on-seal);
+	font-family: $brush;
+	font-weight: 700;
+	letter-spacing: 0;
+	line-height: 1.1;
+	writing-mode: vertical-rl;
+}
+
+.seal {
+	display: inline-block;
+	margin: -0.5em 0 -0.5em 0.5em;
+	padding: 0.3em 0.2em;
+	font-size: max(0.38em, 0.75rem);
+	vertical-align: middle;
+
+	@include seal;
+
+	// Red paste would sink into a red band, so the seal is cut from the text colour there.
+	.section--deep & {
+		background: var(--on-deep);
+		color: var(--deep);
+	}
+}
+//#endregion
+
 //#region HERO SECTION
 .hero {
 	padding-block: var(--space-4) var(--space-5);
 	background: var(--deep);
 	color: var(--on-deep);
 
+	.wrap {
+		position: relative;
+	}
+
 	h1 {
 		max-width: 13ch;
+	}
+}
+
+// A pair of hanging scrolls, read from the right, shown only where there is room.
+.couplet {
+	display: none;
+	position: absolute;
+	top: 0;
+	right: 0;
+	margin: 0;
+
+	@media (width >= 70rem) {
+		display: block;
+	}
+
+	blockquote {
+		display: flex;
+		flex-direction: row-reverse;
+		gap: 1.25rem;
+		justify-content: center;
+		margin: 0;
+	}
+
+	p {
+		margin: 0;
+		padding: 1.125rem 0.625rem 0.875rem;
+		border: 1px solid var(--deep);
+		outline: 5px solid var(--on-deep);
+		background: var(--on-deep);
+		color: var(--deep);
+		font: 700 2.125rem / 1.2 $brush;
+		letter-spacing: 0.18em;
+		writing-mode: vertical-rl;
+	}
+
+	// The seal goes last, at the foot of the left scroll.
+	p:last-child::after {
+		content: var(--seal) / "";
+		display: inline-block;
+		margin-top: 0.25em;
+		padding: 0.25em 0.15em;
+		font-size: 0.5em;
+		vertical-align: middle;
+
+		@include seal;
+	}
+
+	figcaption {
+		margin-top: 1rem;
+		padding: 0.25rem 0.625rem;
+		background: var(--deep);
+		font-size: 0.9375rem;
+		text-align: center;
+	}
+
+	cite {
+		margin-left: 0.375rem;
 	}
 }
 
@@ -281,6 +420,18 @@ pre {
 	grid-column: 1 / -1;
 }
 
+// The sliders under a demo, each with its value in the label.
+.sliders {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+	gap: var(--space-2) var(--space-4);
+	margin-top: var(--space-3);
+
+	output {
+		font-weight: 400;
+	}
+}
+
 .themes {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -305,13 +456,31 @@ pre {
 		cursor: pointer;
 	}
 
-	span {
+	> span {
 		display: block;
 		padding: 0.625rem 0.875rem;
 		border-radius: var(--radius);
 		background: var(--deep);
 		color: var(--on-deep);
 		font: 650 1.0625rem / 1.4 var(--font-display);
+	}
+
+	[lang] {
+		white-space: nowrap;
+	}
+
+	@media (width < 34rem) {
+		> span {
+			padding-inline: 0.625rem;
+		}
+	}
+
+	// A small sample of the theme's pattern at the end of its swatch.
+	> span::before {
+		--fade: linear-gradient(to right, transparent 55%, #000 95%);
+		--density: 0.4;
+
+		border-radius: inherit;
 	}
 
 	input:hover + span {
@@ -425,6 +594,15 @@ pre {
 	color: var(--on-accent);
 	font: 600 1rem / 1.5 var(--font-body);
 	cursor: pointer;
+}
+
+a.button {
+	display: inline-block;
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
 }
 
 .button:disabled {
@@ -554,6 +732,10 @@ pre {
 	}
 }
 
+.more {
+	margin-top: var(--space-4);
+}
+
 .lead {
 	max-width: 38rem;
 	margin-top: var(--space-2);
@@ -646,6 +828,15 @@ pre {
 	}
 }
 
+.section--deep {
+	background: var(--deep);
+	color: var(--on-deep);
+
+	a {
+		color: inherit;
+	}
+}
+
 .contact ul {
 	display: flex;
 	flex-wrap: wrap;
@@ -672,6 +863,18 @@ pre {
 		max-width: 40rem;
 		margin-top: var(--space-3);
 		font-size: 1.25rem;
+	}
+}
+
+.demo-links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1) var(--space-3);
+	margin-top: var(--space-3);
+	font-size: 1.125rem;
+
+	a {
+		color: inherit;
 	}
 }
 

@@ -1,0 +1,107 @@
+.mooring {
+	margin-top: var(--space-3);
+}
+
+.mooring__bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	align-items: end;
+	margin-bottom: var(--space-2);
+}
+
+// Room for two lines, so the plan below stays still while the message changes.
+.mooring__status {
+	flex: 1 1 20rem;
+	min-height: 3.2em;
+	align-content: end;
+	font-weight: 600;
+
+	&.is-problem {
+		color: var(--alert);
+	}
+}
+
+.mooring__scene {
+	container-type: inline-size;
+	overflow: hidden;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: color-mix(in oklab, var(--accent) 9%, var(--bg));
+}
+
+// The script fits the drawing to this box. Sideways drags move things, up and down still scrolls the page.
+.mooring__canvas {
+	display: block;
+	width: 100%;
+	height: calc(8.625rem + 14.5cqi);
+	touch-action: pan-y;
+	user-select: none;
+}
+
+.mooring__help {
+	margin-top: var(--space-2);
+	color: var(--muted);
+}
+
+.mooring__ropes {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+	gap: var(--space-2) var(--space-4);
+	margin: var(--space-3) 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.rope {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	gap: 0.25rem 0.625rem;
+	align-items: center;
+	padding-top: var(--space-2);
+	border-top: 1px solid var(--line);
+
+	label {
+		font-weight: 600;
+	}
+
+	select {
+		padding: 0.375rem 0.5rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--bg);
+		color: inherit;
+		font: 400 1rem / 1.4 var(--font-body);
+	}
+
+	&.is-problem {
+		.rope__number {
+			border-color: var(--alert);
+			color: var(--alert);
+		}
+
+		.rope__note {
+			color: var(--alert);
+			font-weight: 600;
+		}
+	}
+}
+
+// Matches the numbered ends on the drawing.
+.rope__number {
+	display: grid;
+	place-items: center;
+	width: 1.5rem;
+	height: 1.5rem;
+	border: 2px solid var(--ink);
+	border-radius: 50%;
+	font-size: 0.8125rem;
+	font-weight: 700;
+	line-height: 1;
+}
+
+.rope__note {
+	grid-column: 2 / -1;
+	color: var(--muted);
+	font-size: 0.9375rem;
+}

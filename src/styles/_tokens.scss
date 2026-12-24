@@ -20,11 +20,21 @@
 	// The hero keeps its colour in light and dark.
 	--deep: oklch(35% calc(0.09 * var(--chroma)) var(--hue));
 	--on-deep: oklch(96% calc(0.025 * var(--chroma)) var(--hue));
+
+	// The pattern is a mask, so --pattern-ink colours it and it follows the hue. Drawings are in assets/patterns.
+	--pattern: url("../assets/patterns/pine.svg");
+	--pattern-width: 440px;
+	--pattern-repeat: repeat;
+	--pattern-ink: color-mix(in oklab, var(--deep), var(--on-deep) 16%);
+
+	// The theme's Chinese name, stamped on the couplet. Seal paste is always cinnabar red.
+	--seal: "松";
+	--seal-paste: oklch(51% 0.18 30);
+	--on-seal: oklch(97% 0.015 60);
 }
 
 :root {
-	--hue: 155;
-	--radius: 6px;
+	// --hue and --radius come from the default theme, set on <html> in Base.astro.
 	--density: 1;
 
 	--space-1: calc(0.5rem * var(--density));
@@ -51,17 +61,30 @@
 [data-theme="marigold"] {
 	--deep: oklch(84% 0.16 var(--hue));
 	--on-deep: oklch(24% 0.05 var(--hue));
+	--pattern: url("../assets/patterns/marigold.svg");
+	--pattern-width: 340px;
+	--seal: "菊";
+	--pattern-ink: oklch(74% 0.16 calc(var(--hue) - 15));
 }
 
 [data-theme="harbour"] {
+	--pattern: url("../assets/patterns/harbour.svg");
+	--pattern-width: 384px;
+	--seal: "海";
 	--font-display: "Hanken Grotesk Variable", sans-serif;
 }
 
 [data-theme="plum"] {
+	--pattern: url("../assets/patterns/plum.svg");
+	--pattern-width: 460px;
+	--seal: "梅";
 	--font-display: "Gabarito Variable", sans-serif;
 }
 
 [data-theme="brick"] {
+	--pattern: url("../assets/patterns/brick.svg");
+	--pattern-width: 432px;
+	--seal: "磚";
 	--deep: oklch(43% 0.13 var(--hue));
 	--font-display: "Newsreader Variable", serif;
 }
@@ -69,8 +92,44 @@
 [data-theme="newsprint"] {
 	--chroma: 0.3;
 	--deep: oklch(93% 0.012 var(--hue));
+	--pattern: url("../assets/patterns/newsprint.svg");
+	--pattern-width: 240px;
+	--seal: "活字";
 	--on-deep: oklch(22% 0.01 var(--hue));
 	--font-display: "Newsreader Variable", serif;
 	--font-body: "Newsreader Variable", serif;
+}
+
+[data-theme="porcelain"] {
+	--deep: oklch(95.5% 0.016 var(--hue));
+	--on-deep: oklch(34% 0.15 var(--hue));
+	--pattern: url("../assets/patterns/porcelain.svg");
+	--pattern-width: 400px;
+	--seal: "青花";
+	--pattern-ink: oklch(62% 0.14 var(--hue));
+	--font-display: "Newsreader Variable", "Songti TC", "Noto Serif TC", serif;
+}
+
+// Gold sits a fixed step round the wheel from the red, so the pair moves together with the hue slider.
+[data-theme="vermilion"] {
+	--deep: oklch(38% 0.145 var(--hue));
+	--on-deep: oklch(94% 0.05 calc(var(--hue) + 58));
+	--pattern: url("../assets/patterns/vermilion.svg");
+	--pattern-width: 160px;
+	--seal: "朱紅";
+	--pattern-ink: oklch(60% 0.125 calc(var(--hue) + 45));
+	--font-display: "Newsreader Variable", "Songti TC", "Noto Serif TC", serif;
+}
+
+[data-theme="ink"] {
+	--chroma: 0.35;
+	--deep: oklch(94% 0.006 var(--hue));
+	--on-deep: oklch(24% 0.015 var(--hue));
+	--pattern: url("../assets/patterns/ink.svg");
+	--pattern-width: 1400px;
+	--seal: "水墨";
+	--pattern-repeat: repeat-x;
+	--pattern-ink: oklch(45% 0.025 var(--hue));
+	--font-display: "Newsreader Variable", "Songti TC", "Noto Serif TC", serif;
 }
 //#endregion
