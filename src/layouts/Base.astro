@@ -5,6 +5,7 @@ import "@fontsource-variable/newsreader";
 import "@fontsource-variable/gabarito";
 import "../styles/global.scss";
 import { link, site } from "../data/site";
+import { sunTimes } from "../data/sun";
 import { defaultTheme } from "../data/themes";
 
 interface Props {
@@ -27,6 +28,7 @@ const { title, description } = Astro.props;
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		<link rel="icon" href={link("favicon.svg")} type="image/svg+xml" />
+		<script is:inline set:html={`window.sunTimes = ${sunTimes}`} />
 		<script is:inline>
 			// Apply saved theme settings before the first paint.
 			try {
@@ -36,7 +38,11 @@ const { title, description } = Astro.props;
 				if (saved.hue) root.style.setProperty("--hue", saved.hue);
 				if (saved.radius) root.style.setProperty("--radius", saved.radius + "px");
 				if (saved.density) root.style.setProperty("--density", saved.density);
-				if (saved.scheme) root.dataset.scheme = saved.scheme;
+				if (saved.scheme === "sun") {
+					const { isUp } = window.sunTimes(Date.now());
+					root.dataset.scheme = isUp ? "light" : "dark";
+					root.dataset.sun = isUp ? "up" : "down";
+				} else if (saved.scheme) root.dataset.scheme = saved.scheme;
 			} catch {}
 		</script>
 	</head>
