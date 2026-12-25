@@ -2,7 +2,7 @@
 
 Astro and SCSS. Needs the Node version in `.nvmrc` (`nvm use`).
 
-- `npm run dev`: local site at http://localhost:4321/sheenaPortfolio/
+- `npm run dev`: local site at http://localhost:4321
 - `npm run build`: type check, then build to `dist/`
 - `npm run resume`: rebuild `public/resume.pdf` from `resume/resume.md` (uses Google Chrome)
 - `npm run todo`: list the text placeholders still to fill in
@@ -29,4 +29,4 @@ Astro and SCSS. Needs the Node version in `.nvmrc` (`nvm use`).
 
 ## Publishing
 
-Every push to `main` builds the site and puts it on https://maysheena1103.github.io/sheenaPortfolio/ (see `.github/workflows/deploy.yml`).
+Every push to `main` builds the site and puts it on https://maysheena1103.github.io (see `.github/workflows/deploy.yml`).
