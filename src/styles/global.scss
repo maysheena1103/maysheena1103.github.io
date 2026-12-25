@@ -378,6 +378,11 @@ pre {
 	}
 }
 
+.lab__note {
+	margin-top: 0.5rem;
+	font-size: 0.9375rem;
+}
+
 .lab__result {
 	display: grid;
 	gap: var(--space-2);

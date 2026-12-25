@@ -132,4 +132,11 @@
 	--pattern-ink: oklch(45% 0.025 var(--hue));
 	--font-display: "Newsreader Variable", "Songti TC", "Noto Serif TC", serif;
 }
+
+// With the Sun setting, Ink becomes a night painting after sunset, and the pale disc is the moon.
+:root[data-theme="ink"][data-sun="down"] {
+	--deep: oklch(21% 0.014 var(--hue));
+	--on-deep: oklch(95% 0.008 var(--hue));
+	--pattern-ink: oklch(56% 0.03 var(--hue));
+}
 //#endregion
