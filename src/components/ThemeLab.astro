@@ -44,7 +44,9 @@ import { defaultTheme, themes } from "../data/themes";
 				<label><input type="radio" name="scheme" value="system" checked /><span>System</span></label>
 				<label><input type="radio" name="scheme" value="light" /><span>Light</span></label>
 				<label><input type="radio" name="scheme" value="dark" /><span>Dark</span></label>
+				<label><input type="radio" name="scheme" value="sun" aria-describedby="sun-note" /><span>Sun</span></label>
 			</div>
+			<p class="lab__note" id="sun-note" hidden></p>
 		</fieldset>
 
 		<button class="button button--quiet" type="reset">Reset</button>
@@ -63,8 +65,11 @@ import { defaultTheme, themes } from "../data/themes";
 </div>
 
 <script>
+	import { describeSun, sunTimes } from "../data/sun";
+
 	const form = document.querySelector<HTMLFormElement>("#theme-lab form")!;
 	const output = document.querySelector<HTMLElement>("#lab-output")!;
+	const sunNote = document.querySelector<HTMLElement>("#sun-note")!;
 	const root = document.documentElement;
 	const KEY = "theme-lab";
 
@@ -76,8 +81,18 @@ import { defaultTheme, themes } from "../data/themes";
 		root.style.setProperty("--hue", hue);
 		root.style.setProperty("--radius", `${radius}px`);
 		root.style.setProperty("--density", density);
-		root.dataset.scheme = scheme;
-		const colorScheme = scheme === "system" ? "light dark" : scheme;
+
+		// The Sun setting is light or dark, depending on the time in Vancouver.
+		const followsSun = scheme === "sun";
+		const { isUp } = sunTimes(Date.now());
+		const shown = followsSun ? (isUp ? "light" : "dark") : scheme;
+		root.dataset.scheme = shown;
+		if (followsSun) root.dataset.sun = isUp ? "up" : "down";
+		else delete root.dataset.sun;
+		sunNote.textContent = describeSun(Date.now());
+		sunNote.hidden = !followsSun;
+
+		const colorScheme = shown === "system" ? "light dark" : shown;
 		output.textContent = `[data-theme="${theme}"] {\n  --hue: ${hue};\n  --radius: ${radius}px;\n  --density: ${density};\n  color-scheme: ${colorScheme};\n}`;
 	}
 
@@ -120,4 +135,9 @@ import { defaultTheme, themes } from "../data/themes";
 
 	restore();
 	apply();
+
+	// Keep up with the sun while the page is open.
+	setInterval(() => {
+		if (read().scheme === "sun") apply();
+	}, 60_000);
 </script>
