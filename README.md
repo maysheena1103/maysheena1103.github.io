@@ -15,7 +15,7 @@ Astro and SCSS. Needs the Node version in `.nvmrc` (`nvm use`).
 - `src/data/client-sites.ts`: the client sites, by group (screenshots in `src/assets/clients/`)
 - `src/data/categories.ts`: categories (also listed in the filter rule in `global.scss`)
 - `src/data/themes.ts`: theme names, hues and radii. The first one is the default; their colours and fonts are in `_tokens.scss`
-- `src/components/ThemeLab.astro`: the live theme panel
+- `src/components/ThemeLab.astro`: the live theme panel. Its Sun setting uses `src/data/sun.ts`, the sunrise and sunset times in Vancouver
 - `src/pages/demos.astro`: the page with all the demos. `index.astro` shows two of them
 - `src/data/demos.ts`: the title and intro of each demo. Each one also has a component, a file of rules in `src/data/` and a stylesheet:
   - tide: `TideWindow.astro`, `tide.ts`, `_tide.scss`
